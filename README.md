@@ -56,6 +56,7 @@ Anything merged into `main` is tested, built and published at <https://hamorjosh
 - `src/tips.ts` chooses examples from visible cards and legal moves. `src/tour.ts` places the tips and tracks which ones have appeared.
 - `src/main.ts` handles the shell. `src/stage.ts`, `src/faces.ts` and `src/world.css` draw the board using images in `public/art/`. `src/motion.ts` follows a face when it changes places.
 - `src/stock.ts`, `src/view.ts`, past catalogues and guide policies remain for earlier saves, practice and comparisons. Never regenerate an existing set in place.
+- `src/fonts` holds the digits 0–9 from Gelasio, with even heights and Georgia’s line metrics. They stand ahead of Georgia in `--serif`, whose own digits hang below the line. Gelasio is under the SIL Open Font License in the same folder.
 - The [shared frame](src/frame/README.md) handles installation, updates, safe areas and offline assets. The game keeps its own saves under `underwrite:v1:` on the shared origin.
 
 For an offline check, serve the production build, open it online and play one move. Wait for the worker to activate, go offline and reload. Verify the same position, then start a new deal while offline. On iPhone, check the installed app in portrait and landscape, including after reopening an update.

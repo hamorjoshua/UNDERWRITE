@@ -1,10 +1,27 @@
+/* Georgia's digits are old-style: some hang below the line and others sit
+   low. Draw 0-9 from a digits-only cut of Gelasio, its close relative. */
+@font-face {
+  font-family: 'Even Numerals';
+  src: url('./fonts/numerals.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  unicode-range: U+30-39;
+}
+@font-face {
+  font-family: 'Even Numerals';
+  src: url('./fonts/numerals-italic.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: italic;
+  unicode-range: U+30-39;
+}
+
 /* The sealed app frame owns the safe areas and scrolling regions. */
 :root {
   --ivory: #fffdf5;
   --ink: #2d302b;
   --sub: #56594d;
   --line: #d4cfbe;
-  --serif: Georgia, 'Iowan Old Style', serif;
+  --serif: 'Even Numerals', Georgia, 'Iowan Old Style', serif;
   --deep: color-mix(in srgb, var(--bar) 74%, black);
   --wash: color-mix(in srgb, var(--bar) 9%, var(--ivory));
   font:
