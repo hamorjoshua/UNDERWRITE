@@ -1,6 +1,6 @@
 import { start } from './frame/start.ts'
 import './style.css'
-import { effects, powers, presets, type Power } from './cards.ts'
+import { inscription, powers, presets, type Power } from './cards.ts'
 import { deals } from './deals.ts'
 import { catalogue } from './catalogue.ts'
 import { legal, outcome, play, score, type Move } from './game.ts'
@@ -118,7 +118,7 @@ function startNew(kind: 'challenge' | 'journey' | 'single') {
       ? { kind, index: practice, enabled }
       : kind === 'challenge'
         ? challenge(draw(1, avoid)[0]!, rank)
-        : { kind, edition: 2, rank, order: draw(3, avoid), picks: [] }
+        : { kind, edition: 3, rank, order: draw(3, avoid), picks: [] }
   change({ mode, moves: [] })
 }
 function askReplace(kind: 'challenge' | 'journey' | 'single') {
@@ -184,7 +184,7 @@ function toolbar() {
 function modeLabel(mode: Mode) {
   if (fresh(mode))
     return (
-      (mode.edition === 1 ? 'First edition · ' : '') +
+      (mode.edition === 1 ? 'First edition · ' : mode.edition === 2 ? 'Second edition · ' : '') +
       (mode.kind === 'journey' ? 'Run ' + (mode.picks.length + 1) + '/3 · ' : '') +
       'Rank ' +
       (rankOf(mode) + 1)
@@ -402,7 +402,10 @@ function reward() {
         .map((set, i) =>
           btn(
             set
-              .map(([id, p]) => '<b>' + rewardLabel(next, id) + ' · ' + p + '</b>' + hint(effects[p]))
+              .map(
+                ([id, p]) =>
+                  '<b>' + rewardLabel(next, id) + ' · ' + p + '</b>' + hint(inscription(next.deck[id]!, p))
+              )
               .join(''),
             'accept',
             i,
@@ -457,7 +460,7 @@ function select(button: HTMLButtonElement) {
             .map((r) => '<li>' + r + '</li>')
             .join('') +
           '</ol><p>In live play the guide uses another shuffle until the deal ends. Undo stops at a reveal or the end of a deal. Practice has unrestricted undo and its own guides.</p><h3>Inscriptions</h3>' +
-          powers.map((p) => '<p><b>' + p + '</b> · ' + effects[p] + '</p>').join('')
+          powers.map((p) => '<p><b>' + p + '</b> · ' + inscription(table.deck[0]!, p) + '</p>').join('')
       )
       break
     case 'history':

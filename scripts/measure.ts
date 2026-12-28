@@ -8,6 +8,11 @@ export function sample(t: Table, path: Move[], limit: number, ops: Record<string
   for (const m of path) {
     if (score(t, s) >= limit) break
     count(m[0])
+    if (m[0] === 'secure' || m[0] === 'cover') {
+      const w = t.deck[m[1]]!,
+        b = t.deck[m[2]]!
+      if (b.value <= w.value || (b.color !== w.color && b.emblem !== w.emblem)) count('specialCover')
+    }
     const assigned = m[0] === 'standby' ? { ...s.insurance, [m[1]]: m[2] } : s.insurance
     s = play(t, s, m)
     for (const [key, sub] of Object.entries(assigned)) {

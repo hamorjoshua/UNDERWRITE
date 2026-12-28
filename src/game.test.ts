@@ -183,3 +183,60 @@ test('no reserve for a safe pledge or a barred substitute and all repair gaps ca
   assert.doesNotMatch(first, /data-piece/)
   assert.match(scene(t, s, choices, 'c3').dock!, /Exposed #04/)
 })
+
+function liveTable() {
+  const t = { ...tableFor(blank()), live: true, revised: true, edition: 3 as const, target: 999 }
+  for (const c of t.deck) c.legacy = false
+  return t
+}
+
+test('the ward and backer can each change eligibility independently of the payout', () => {
+  const t = liveTable()
+  const s = initial(t)
+  s.stage = 'pledge'
+  s.purse = [1, 2, 4, 6, 12]
+  const can = (w: number, b: number) => legal(t, s).some((m) => m.join() === ['secure', w, b].join())
+  assert.equal(can(2, 6), false)
+  t.deck[2]!.power = 'Accord'
+  assert.equal(can(2, 6), true)
+  assert.equal(quote(t, s, 2, 6), 5)
+  assert.equal(can(6, 12), false)
+  t.deck[12]!.power = 'Guild'
+  assert.equal(can(6, 12), true)
+  t.deck[6]!.value = 6
+  assert.equal(can(6, 12), false)
+})
+test('Shelter bridges an unmatched ward only in an audit and releases both after payment', () => {
+  const t = liveTable()
+  const s = initial(t)
+  s.stage = 'audit'
+  s.purse = [4, 0]
+  s.bonds = { 3: null }
+  t.deck[4]!.power = 'Shelter'
+  t.deck[0]!.power = 'Shelter'
+  assert.deepEqual(legal(t, s), [
+    ['bridge', 3, 4],
+    ['default', 3],
+  ])
+  assert.ok(!legal(t, { ...s, stage: 'repair' }).some((m) => m[0] === 'bridge'))
+  const paid = play(t, s, ['bridge', 3, 4])
+  assert.equal(paid.payout, 2)
+  assert.equal(paid.stage, 'statement')
+  assert.deepEqual(paid.bonds, {})
+  assert.deepEqual(paid.purse, [0, 3, 4])
+  assert.equal(paid.emergency.length, 0)
+})
+test('Reissue spends the adjustment and cannot rescue the same serial twice', () => {
+  const t = liveTable()
+  t.deck[2]!.power = 'Reissue'
+  const s = initial(t)
+  s.stage = 'pledge'
+  s.defaults = [2]
+  s.purse = []
+  assert.ok(legal(t, s).some((m) => m[0] === 'reissue'))
+  const back = play(t, s, ['reissue', 2])
+  assert.equal(back.adjusted, true)
+  assert.deepEqual(back.purse, [2])
+  assert.deepEqual(back.defaults, [])
+  assert.ok(!legal(t, { ...s, reissued: back.reissued }).some((m) => m[0] === 'reissue'))
+})

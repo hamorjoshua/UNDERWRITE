@@ -1,4 +1,4 @@
-import { effects, type Card, type Trait } from './cards.ts'
+import { inscription, type Card, type Trait } from './cards.ts'
 import type { Move } from './game.ts'
 
 export const two = (n: number) => String(n).padStart(2, '0')
@@ -50,7 +50,7 @@ export const zone = (label: string, contents: string, extra = '') =>
 export const row = (...contents: string[]) => '<div class="row">' + contents.join('') + '</div>'
 export function wording(c: Card) {
   return [c.power, ...(c.extra ?? [])]
-    .flatMap((p) => (p ? ['<b>' + p + '</b> · ' + effects[p]] : []))
+    .flatMap((p) => (p ? ['<b>' + p + '</b> · ' + inscription(c, p)] : []))
     .join('<br>')
 }
 export function face(c: Card, expanded = false, track = true) {
@@ -78,7 +78,9 @@ export function face(c: Card, expanded = false, track = true) {
     (c.extra ? ' +' : '') +
     '</span>' +
     (expanded && c.power
-      ? '<span class="effect">' + [c.power, ...(c.extra ?? [])].map((p) => effects[p]).join(' ') + '</span>'
+      ? '<span class="effect">' +
+        [c.power, ...(c.extra ?? [])].map((p) => inscription(c, p)).join(' ') +
+        '</span>'
       : '') +
     '</span>'
   )

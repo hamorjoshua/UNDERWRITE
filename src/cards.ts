@@ -10,8 +10,12 @@ export type Clause = {
   pays?: (c: Invoice) => number
   redeemMatch?: boolean
   retire?: boolean
+  reissue?: boolean
+  accepts?: (c: Cover) => boolean
+  emergency?: boolean
 }
-export const book = {
+// Historical text and behavior must survive an installed update.
+const archive = {
   Parity: {
     text: 'Back an equal number on a shared emblem.',
     covers: ({ ward: w, backer: b }) => w.emblem === b.emblem && w.value === b.value,
@@ -42,11 +46,30 @@ export const book = {
   },
 } satisfies Record<string, Clause>
 
+export const book = {
+  ...archive,
+  Accord: {
+    text: 'As ward, accept an equal backer of a different color.',
+    accepts: ({ ward, backer }) => ward.color !== backer.color && ward.value === backer.value,
+  },
+  Guild: {
+    text: 'Back a same-color ward up to one higher than you.',
+    covers: ({ ward, backer }) => ward.color === backer.color && ward.value <= backer.value + 1,
+  },
+  Reissue: { text: 'Once, return from default to the purse as your adjustment.', reissue: true },
+  Shelter: { text: 'From the purse, cover any lower ward for one audit. Both then return.', emergency: true },
+} satisfies Record<string, Clause>
 export type Power = keyof typeof book
 export const powers = Object.keys(book) as Power[]
 export const effects = Object.fromEntries(powers.map((p) => [p, book[p].text])) as Record<Power, string>
+const earlier: Partial<Record<Power, Clause>> = archive
+export function inscription(card: Card, p: Power) {
+  return card.legacy ? (earlier[p] ?? book[p]).text : effects[p]
+}
 export function clauses(card: Card): Clause[] {
-  return [card.power, ...(card.extra ?? [])].flatMap((p) => (p ? [book[p]] : []))
+  return [card.power, ...(card.extra ?? [])].flatMap((p) =>
+    p ? [card.legacy ? (earlier[p] ?? book[p]) : book[p]] : []
+  )
 }
 // Classic practice uses the original six effects and reward choices.
 export const presets: Record<string, Power[]> = {
@@ -68,6 +91,7 @@ export const trade: Inscription[] = [
 ]
 export type Face = [Color, Emblem, number, Power]
 export type Card = {
+  legacy?: boolean
   id: number
   color: Color
   emblem: Emblem
@@ -75,7 +99,14 @@ export type Card = {
   power: Power | null
   extra?: Power[]
 }
-export type Table = { live?: boolean; revised?: boolean; deck: Card[]; target: number; audits: Trait[] }
+export type Table = {
+  edition?: 1 | 2 | 3
+  live?: boolean
+  revised?: boolean
+  deck: Card[]
+  target: number
+  audits: Trait[]
+}
 export function take<T>(items: T[], item: T) {
   const index = items.indexOf(item)
   if (index < 0) throw new Error('Item is missing from its source')
