@@ -4,7 +4,6 @@ type Origin = { rect: DOMRect; node: HTMLElement; parent: string }
 const pieces = () => Array.from(document.querySelectorAll<HTMLElement>('main [data-piece]'))
 export function capture() {
   const from = new Map<string, Origin>()
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return from
   for (const node of pieces()) {
     const rect = node.getBoundingClientRect()
     if (rect.width)
@@ -18,6 +17,15 @@ export function capture() {
 }
 export function animate(from: Map<string, Origin>) {
   if (!from.size) return
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const el of pieces()) {
+      const old = from.get(el.dataset.piece!)
+      const rect = el.getBoundingClientRect()
+      if (!old || Math.abs(old.rect.left - rect.left) > 1 || Math.abs(old.rect.top - rect.top) > 1)
+        el.classList.add('arrived')
+    }
+    return
+  }
   const easing = 'cubic-bezier(.19,.69,.28,1)'
   for (const el of pieces()) {
     const id = el.dataset.piece!

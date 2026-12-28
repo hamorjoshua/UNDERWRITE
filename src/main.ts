@@ -2,7 +2,11 @@ import { start } from './frame/start.ts'
 import './style.css'
 import { inscription, powers, presets, type Power } from './cards.ts'
 import { deals } from './deals.ts'
-import { catalogue } from './catalogue.ts'
+import { cast, orders, rosters, print, setID, setName, title } from './print.ts'
+import { directory } from './faces.ts'
+import * as stage from './stage.ts'
+import * as archive from './view.ts'
+import './world.css'
 import { legal, outcome, play, score, type Move } from './game.ts'
 import {
   canUndo,
@@ -23,7 +27,7 @@ import {
 } from './session.ts'
 import { btn, tag, hint, two } from './pieces.ts'
 import { capture, animate } from './motion.ts'
-import { ending, explain, rules, opening, rewardLabel, scene, title, turn, units } from './view.ts'
+const presentation = (t: ReturnType<typeof tableFor>) => (t.set ? stage : archive)
 start()
 const app = document.querySelector<HTMLElement>('#app')!
 const header = app.querySelector('header')!
@@ -33,7 +37,7 @@ app.append(footer)
 const dialog = document.createElement('dialog')
 dialog.setAttribute('aria-labelledby', 'modal-title')
 document.body.append(dialog)
-const key = title.toLowerCase() + ':v1:'
+const key = archive.title.toLowerCase() + ':v1:'
 let warning = ''
 function read(name: string) {
   try {
@@ -63,10 +67,10 @@ const slots = {
 function draw(count: number, avoid: number[] = []) {
   let bag: number[] = []
   try {
-    const list = JSON.parse(read('bag') ?? '[]')
+    const list = JSON.parse(read('bag.' + setID) ?? '[]')
     if (
       Array.isArray(list) &&
-      list.every((i) => Number.isInteger(i) && i >= 0 && i < catalogue.length) &&
+      list.every((i) => Number.isInteger(i) && i >= 0 && i < orders.length) &&
       new Set(list).size === list.length
     )
       bag = list
@@ -74,7 +78,7 @@ function draw(count: number, avoid: number[] = []) {
     /* A damaged bag never invalidates a saved game. */
   }
   const ids = drawOrder(bag, count, Math.random, avoid)
-  write('bag', JSON.stringify(bag))
+  write('bag.' + setID, JSON.stringify(bag))
   return ids
 }
 const previous = read('active')
@@ -87,6 +91,10 @@ const active =
     ? slots[previous]
     : null
 let game: Save = active ?? slots.challenge ?? { mode: challenge(draw(1)[0]!), moves: [] }
+// No moves or rewards to preserve on an unused, pre-print single deal.
+if (game.mode.kind === 'challenge' && !game.mode.set && game.moves.length === 0) {
+  game = { mode: challenge(draw(1)[0]!, game.mode.rank), moves: [] }
+}
 let table = tableFor(game.mode)
 let states = replay(table, game.moves)
 let selection = ''
@@ -118,7 +126,7 @@ function startNew(kind: 'challenge' | 'journey' | 'single') {
       ? { kind, index: practice, enabled }
       : kind === 'challenge'
         ? challenge(draw(1, avoid)[0]!, rank)
-        : { kind, edition: 4, rank, order: draw(3, avoid), picks: [] }
+        : { kind, set: setID, edition: 4, rank, order: draw(3, avoid), picks: [] }
   change({ mode, moves: [] })
 }
 function askReplace(kind: 'challenge' | 'journey' | 'single') {
@@ -214,7 +222,7 @@ function endPanel() {
     '<h2>' +
     (won ? (final ? 'Run complete' : 'Target reached') : 'Deal lost') +
     '</h2><p>' +
-    ending(table, current()) +
+    presentation(table).ending(table, current()) +
     '</p>' +
     call +
     (m.kind === 'challenge' && won && m.rank < 7 ? btn('Advance to rank ' + (m.rank + 2), 'advance') : '') +
@@ -234,17 +242,20 @@ function drawBoard(reason: 'new' | 'play' | 'select' | 'guide') {
   const state = line.at(-1)!
   const points = score(t, state),
     ended = outcome(t, state) !== 'playing'
+  const { scene, turn, units, explain } = presentation(t)
   const view = scene(t, state, legal(t, state), selection)
+  app.classList.toggle('named', !!t.set)
   header.innerHTML =
-    '<div class="mast"><img alt="" src="./icon-192.png"><h1>' +
+    '<div class="canopy"><h1>' +
     title +
-    '</h1><div class="score">' +
+    '</h1><div class="tally">' +
     tag(units) +
     '<b>' +
     points +
     ' <span>/ ' +
     t.target +
-    '</span></b></div></div><div class="meter"><i style="width:' +
+    '</span></b></div></div>' +
+    '<div class="meter"><i style="width:' +
     Math.min((points / t.target) * 100, 100) +
     '%"></i></div>'
   const caption = demo
@@ -266,6 +277,13 @@ function drawBoard(reason: 'new' | 'play' | 'select' | 'guide') {
     tag(modeLabel(mode)) +
     tag(turn(state)) +
     '</div>' +
+    (!t.set && !demo
+      ? '<div class="old-print">' +
+        archive.title +
+        ' · Original cards ' +
+        btn('New cast', 'deals', '', 'link-btn') +
+        '</div>'
+      : '') +
     (warning ? '<p role="alert">' + warning + '</p>' : '') +
     caption +
     (ended && !demo ? endPanel() : '') +
@@ -293,6 +311,10 @@ function drawBoard(reason: 'new' | 'play' | 'select' | 'guide') {
   // Selection and ordinary moves preserve the scroll container. Return to the
   // top only when a deal starts, the guide opens or an end result appears.
   main.scrollTop = reason === 'new' || (reason === 'play' && ended) ? 0 : scroll
+  if (t.set && reason === 'play' && !ended && state.stage === 'market') {
+    const offers = main.querySelector('.bill-head')
+    if (offers && offers.getBoundingClientRect().bottom < main.getBoundingClientRect().top) main.scrollTop = 0
+  }
   if (view.sheet && !demo) show(view.sheet.title, view.sheet.content, dialog.open)
   if (!demo && reason === 'play') {
     const update = app.querySelector<HTMLElement>('.live')
@@ -328,15 +350,24 @@ function setup(keep = false) {
   const saves = Object.values(slots)
     .flatMap((s) => (s && s !== game ? [btn('Resume ' + modeLabel(s.mode), 'switch', s.mode.kind)] : []))
     .join('')
+  const mode = game.mode
+  const roster =
+    fresh(mode) && mode.set ? rosters.find((r) => r.key === orders[mode.order[indexOf(mode)]!]!.roster) : null
   show(
     'Play',
-    tag('Starting rank') +
+    (roster ? tag('Playing · ' + roster.title) : '') +
+      tag('Starting rank') +
       '<div class="ranks">' +
       ranks +
       '</div>' +
-      '<p>Every card has text. Each fresh deal draws from 192 verified shuffles. Higher ranks raise the target for the same cards.</p>' +
+      '<p>' +
+      setName +
+      ' · ' +
+      cast.length +
+      ' named characters. Every deal draws from 192 verified orders. Higher ranks raise the target.</p>' +
+      btn('Meet the cast · ' + cast.length, 'cast') +
       btn('New deal · Rank ' + (rank + 1), 'ask', 'challenge', 'primary') +
-      '<h3>Three-deal run</h3><p>Earn an extra ability on a card after each win. It carries forward on that serial. Ranks rise by two each stage up to 8. Losing ends the run.</p>' +
+      '<h3>Three-deal run</h3><p>After a win, tie a ribbon to an arrival position. It adds a talent there for the rest of the run. Ranks rise by two each stage up to 8. Losing ends the run.</p>' +
       btn('New run', 'ask', 'journey', 'primary') +
       (saves ? '<h3>Other saves</h3>' + saves : '') +
       '<h3>Practice</h3>' +
@@ -392,16 +423,18 @@ function reward() {
   const next = tableFor(
     m.kind === 'run'
       ? blank(indexOf(m) + 1)
-      : challenge(m.order[indexOf(m) + 1]!, Math.min(7, rankOf(m) + 2), m.edition)
+      : challenge(m.order[indexOf(m) + 1]!, Math.min(7, rankOf(m) + 2), m.set ? undefined : m.edition)
   )
   show(
     'Choose a reward',
     tag('Next target · ' + next.target) +
       '<p>' +
-      opening(next) +
+      presentation(next).opening(next) +
       '</p><p>' +
       (m.kind === 'journey'
-        ? 'Add an ability to the indicated serial for every remaining deal. Its printed text stays active.'
+        ? m.set
+          ? 'The ribbon follows this position even if the next character changes. Printed talents stay active.'
+          : 'Add an ability to the indicated serial for every remaining deal. Its printed text stays active.'
         : 'Choose your next inscription.') +
       '</p>' +
       options
@@ -410,7 +443,12 @@ function reward() {
             set
               .map(
                 ([id, p]) =>
-                  '<b>' + rewardLabel(next, id) + ' · ' + p + '</b>' + hint(inscription(next.deck[id]!, p))
+                  '<b>' +
+                  presentation(next).rewardLabel(next, id) +
+                  ' · ' +
+                  (next.set ? print[p].name : p) +
+                  '</b>' +
+                  hint(next.set ? print[p].text : inscription(next.deck[id]!, p))
               )
               .join(''),
             'accept',
@@ -427,9 +465,9 @@ function guide() {
   const activeIds = Object.values(slots).flatMap((s) => (s && fresh(s.mode) ? s.mode.order : []))
   let mode = m
   if (fresh(m) && outcome(table, current()) === 'playing') {
-    let example = (m.order[indexOf(m)]! + 1) % catalogue.length
-    while (activeIds.includes(example)) example = (example + 1) % catalogue.length
-    mode = challenge(example, rankOf(m), m.edition)
+    let example = (m.order[indexOf(m)]! + 1) % orders.length
+    while (activeIds.includes(example)) example = (example + 1) % orders.length
+    mode = challenge(example, rankOf(m), m.set ? undefined : m.edition)
   }
   demo = { mode, moves: guideFor(mode), step: 0, scroll: main.scrollTop }
   selection = ''
@@ -458,15 +496,30 @@ function select(button: HTMLButtonElement) {
     case 'undo':
       undo()
       break
+    case 'cast':
+      show(setName, directory())
+      break
     case 'rules':
       show(
         'How to play',
         '<ol>' +
-          rules(table)
+          presentation(table)
+            .rules(table)
             .map((r) => '<li>' + r + '</li>')
             .join('') +
-          '</ol><p>In live play the guide uses another shuffle until the deal ends. Undo stops at a reveal or the end of a deal. Practice has unrestricted undo and its own guides.</p><h3>Inscriptions</h3>' +
-          powers.map((p) => '<p><b>' + p + '</b> · ' + inscription(table.deck[0]!, p) + '</p>').join('')
+          '</ol><p>In live play the guide uses another shuffle until the deal ends. Undo stops at a reveal or the end of a deal. Practice has unrestricted undo and its own guides.</p>' +
+          (table.set ? btn('Meet the cast · ' + cast.length, 'cast') : '') +
+          '<h3>Abilities</h3>' +
+          powers
+            .map(
+              (p) =>
+                '<p><b>' +
+                (table.set ? print[p].name : p) +
+                '</b> · ' +
+                (table.set ? print[p].text : inscription(table.deck[0]!, p)) +
+                '</p>'
+            )
+            .join('')
       )
       break
     case 'history':
@@ -478,8 +531,8 @@ function select(button: HTMLButtonElement) {
             .map(
               (m, i) =>
                 '<li>' +
-                explain(table, states[i]!, m) +
-                hint(units + ' · ' + score(table, states[i + 1]!)) +
+                (table.set ? stage.history : archive.explain)(table, states[i]!, m) +
+                hint(presentation(table).units + ' · ' + score(table, states[i + 1]!)) +
                 '</li>'
             )
             .join('') +

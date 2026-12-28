@@ -4,11 +4,11 @@ import { frame } from './src/frame/plugin.ts'
 export default defineConfig({
   plugins: [
     frame({
-      name: 'Underwrite',
-      shortName: 'Underwrite',
-      description: 'A card counts only while another stands behind it.',
-      bar: '#56602a',
-      paper: '#faf9f5',
+      name: 'The Fourth Bell',
+      shortName: 'Fourth Bell',
+      description: 'Pair thieves and decoys to work the fair before the last bell.',
+      bar: '#162849',
+      paper: '#fff6e1',
     }),
   ],
 })

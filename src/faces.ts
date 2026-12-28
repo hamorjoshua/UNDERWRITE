@@ -1,0 +1,91 @@
+import type { Card, Power } from './cards.ts'
+import { cast, person, print, trait } from './print.ts'
+import { tag, hint } from './pieces.ts'
+
+type Member = (typeof cast)[number]
+export const nameOf = (c: Card) => person(c).name
+export const ability = (p: Power) => '<b>' + print[p].name + '</b> · ' + print[p].text
+export const wording = (c: Card) =>
+  [c.power!, ...(c.extra ?? [])]
+    .map(
+      (p, i) => '<span class="talent">' + tag((i ? 'Ribbon · ' : '') + print[p].when) + ability(p) + '</span>'
+    )
+    .join('')
+
+export function image(m: Member) {
+  const [sheet, x, y, n] = m.portrait as [number, number, number, number]
+  return (
+    '<span aria-hidden="true" class="portrait" style="background-image:url(./art/' +
+    sheet +
+    '.webp);background-size:300% ' +
+    n * 100 +
+    '%;background-position:' +
+    x * 50 +
+    '% ' +
+    (100 * y) / (n - 1) +
+    '%"></span>'
+  )
+}
+export function face(c: Card, style = 'tile', track = true) {
+  const m = person(c)
+  return (
+    '<span class="portrait-card ' +
+    style +
+    ' ' +
+    c.color +
+    '" ' +
+    (track ? 'data-piece="c' + c.id + '"' : '') +
+    '>' +
+    '<span class="picture">' +
+    image(m) +
+    '<b class="denom">' +
+    c.value +
+    '</b></span>' +
+    '<span class="caption"><b>' +
+    m.name +
+    '</b><span class="marks">' +
+    trait(c.color) +
+    ' · ' +
+    trait(c.emblem) +
+    '</span>' +
+    '<span class="power">' +
+    print[c.power!].name +
+    '</span></span>' +
+    (c.extra?.length ? '<span class="badge" aria-label="Run reward">+</span>' : '') +
+    '</span>'
+  )
+}
+export const detail = (c: Card) =>
+  '<div class="identity">' +
+  image(person(c)) +
+  '<div><strong>' +
+  nameOf(c) +
+  '</strong> · ' +
+  c.value +
+  hint(trait(c.color) + ' · ' + trait(c.emblem)) +
+  '</div></div>'
+
+export function directory() {
+  return (
+    '<div class="cast-list">' +
+    cast
+      .map((m) => {
+        const c = { ...m, id: 0, printKey: m.key }
+        const role = m.subject
+        return (
+          '<details><summary>' +
+          detail(c) +
+          '</summary><div class="bio">' +
+          tag(m.key + ' · ' + role) +
+          wording(c) +
+          '<p><i>' +
+          m.story +
+          '</i></p>' +
+          hint(m.design) +
+          '</div></details>'
+        )
+      })
+      .join('') +
+    '</div>'
+  )
+}

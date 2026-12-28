@@ -1,4 +1,20 @@
-# Underwrite design notes
+# The Fourth Bell
+
+## The Fair of Stolen Saints
+
+Every deal uses 16 of the 32 thieves. The opening has four free thieves and four offers. Each program supplies all 24 orders of four warnings and 24 different orders of the thieves. The first 192 candidates all qualified. No frequency of booking was required for inclusion.
+
+A booked understudy protects a threatened pair for one bell. The original decoy returns after payment. The statement names the thief who actually covered the worker, which determines the next repeat bonus. The exposed worker and remaining base payments stay at the top of the repair drawer while the rest of the bill scrolls.
+
+Each character belongs to exactly four lists. Every list includes every talent. A new ranked deal shuffles which order you see next. It never rerolls a character’s attributes. The same position can belong to different people in consecutive deals. Only a run ribbon follows that position between deals.
+
+The set identifier `bell-1` is independent of rules edition 4. A saved game without a set identifier loads through its original catalogue. The printed orders carry complete top-rank guides. Replay stops at the chosen target, including when a ribbon brings a win forward.
+
+`src/print.test.ts` checks every order at all eight ranks, each top guide against the controls, and all nine reward choices for each final order with a fixed pair of preceding orders. Every top guide includes a choice that depends on a talent. Removing the talents prevents that line from reaching even the first target. This says nothing about whether a different blank-card line could win.
+
+The public-information benchmark now reads these 192 orders by default. Its historical comparison is available with `--archive`. Earlier measurements below describe the original catalogues and use the engine’s original vocabulary.
+
+## Earlier rules and experiments
 
 ## The book of guarantees
 
