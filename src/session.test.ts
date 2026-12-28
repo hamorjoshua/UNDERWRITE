@@ -168,11 +168,11 @@ test('most printed effects change something beyond the score', () => {
   const scoring = Object.values(book).filter((entry) => Object.keys(entry).every((k) => keys.has(k)))
   assert.ok(scoring.length <= 2)
 })
-test('all 192 shuffles have printed winners at all eight ranks and every guide depends on card text', () => {
+test('all 192 archived edition 4 shuffles have printed winners at all eight ranks and every guide depends on card text', () => {
   assert.equal(catalogue.length, 192)
   const seen = new Set<string>()
   for (const [id, row] of catalogue.entries()) {
-    const t = tableFor(challenge(id))
+    const t = tableFor(challenge(id, 0, 4))
     assert.equal(t.edition, 4)
     assert.ok(t.live && t.deck.every((c) => c.power))
     seen.add(JSON.stringify(t.deck))
@@ -184,13 +184,13 @@ test('all 192 shuffles have printed winners at all eight ranks and every guide d
     // line must become illegal or fall short even at the easiest target.
     const plain = { ...t, deck: t.deck.map((c) => ({ ...c, power: null, extra: [] })) }
     let state = initial(plain)
-    for (const m of guideFor(challenge(id, 7))) {
+    for (const m of guideFor(challenge(id, 7, 4))) {
       if (!legal(plain, state).some((x) => same(m, x))) break
       state = play(plain, state, m)
       assert.notEqual(outcome(plain, state), 'won')
     }
     for (let rank = 0; rank < 8; rank++) {
-      const mode = challenge(id, rank)
+      const mode = challenge(id, rank, 4)
       const table = tableFor(mode)
       assert.equal(table.target, targets[rank])
       const guide = guideFor(mode)

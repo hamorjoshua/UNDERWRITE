@@ -1,3 +1,4 @@
+import { orders, printed, setID } from '../src/print.ts'
 import { generate, random } from '../src/stock.ts'
 import { plan, choose } from '../src/planner.ts'
 import { previous } from '../src/previous.ts'
@@ -10,10 +11,15 @@ import { initial, legal, play, outcome, type Move } from '../src/game.ts'
 
 let substitutions = 0
 // benchmark.ts [trials] [number of shuffles] [first off-catalogue seed]
-// A fresh range gets exactly the production calibration on every seed.
-const first = Number(process.argv[4] ?? 0)
+// A numerical seed requests the historical generator for comparison.
+const archive = process.argv.includes('--archive') || Number(process.argv[4]) > 0
+const first = Number(process.argv[4]) || 0
 const size = Number(process.argv[3] ?? catalogue.length)
-const rows = first ? Array.from({ length: size }, (_, i) => calibrate(first + i)) : catalogue.slice(0, size)
+const rows = first
+  ? Array.from({ length: size }, (_, i) => calibrate(first + i))
+  : archive
+    ? catalogue.slice(0, size)
+    : orders.slice(0, size).map((r) => [r.seed, 0, ...r.targets])
 const tries = Number(process.argv[2] ?? 5)
 const attempts = tries * rows.length
 const scores = () => Array<number>(8).fill(0)
@@ -30,11 +36,11 @@ function record(dst: number[], row: number[], value: number) {
   for (let i = 0; i < 8; i++) if (value >= row[i + 2]!) dst[i] = dst[i]! + 1
 }
 for (const [index, row] of rows.entries()) {
-  const t = generate(row[0]!),
+  const t = archive ? generate(row[0]!) : { ...printed(index, 7), target: Infinity },
     blank = stripped(t)
   const old = !first ? third[index] : undefined,
     before = old ? generate(old[0]!, 3) : undefined
-  sample(t, plan(t, row[1]!).moves, row[9]!, guides)
+  sample(t, archive ? plan(t, row[1]!).moves : orders[index]!.guide, row[9]!, guides)
   if (old && before && plan(before, null).peak >= old[9]!) deterministic.oldWins++
   if (plan(t, null).peak >= row[9]!) deterministic.newWins++
   for (let k = 0; k < tries; k++) {
@@ -71,6 +77,7 @@ for (const [index, row] of rows.entries()) {
 const rates = (xs: number[]) => xs.map((x) => Math.round((1000 * x) / attempts) / 10)
 console.log(
   JSON.stringify({
+    set: archive ? 'archive' : setID,
     attempts,
     substitutions,
     read: rates(read),

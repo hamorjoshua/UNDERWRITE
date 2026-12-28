@@ -1,0 +1,894 @@
+{
+  "traits": {
+    "Red": "Red",
+    "Blue": "Blue",
+    "Green": "Green",
+    "Violet": "Violet",
+    "Gold": "Gold",
+    "Moon": "Music",
+    "Leaf": "Flowers",
+    "Crown": "Oratory",
+    "Star": "Dance",
+    "Key": "Games"
+  },
+  "ability": {
+    "Parity": {
+      "name": "Double act",
+      "when": "As decoy",
+      "text": "Cover an equal price if you share a public act."
+    },
+    "Patron": {
+      "name": "Upstage",
+      "when": "As decoy",
+      "text": "Cover someone priced exactly 1 lower, even without a shared coat or act."
+    },
+    "Coupon": {
+      "name": "Familiar partner",
+      "when": "As worker",
+      "text": "Take 2 extra if this same decoy covered you at the previous bell. Count the person who actually worked."
+    },
+    "Reissue": {
+      "name": "Slip the lock",
+      "when": "In jail · Once",
+      "text": "Use your adjustment to return this thief to the back room at no cost."
+    },
+    "Recourse": {
+      "name": "Mistaken identity",
+      "when": "In jail",
+      "text": "A free thief who shares your coat or act can take your place in jail at any price."
+    },
+    "Salvage": {
+      "name": "Buy a pardon",
+      "when": "While free",
+      "text": "Use your adjustment to retire this thief forever and free any prisoner. No bounty."
+    },
+    "Accord": {
+      "name": "Rival colors",
+      "when": "As worker",
+      "text": "An equally priced decoy in a different coat can cover you, even with a different act."
+    },
+    "Guild": {
+      "name": "Company favorite",
+      "when": "As decoy",
+      "text": "Cover anyone in your coat up to 1 crown above your price, including an equal."
+    },
+    "Margin": {
+      "name": "Steal the scene",
+      "when": "As worker",
+      "text": "Take 5 extra when the actual decoy costs exactly 1 more than you."
+    },
+    "Shelter": {
+      "name": "Raise a scene",
+      "when": "Free at a bell",
+      "text": "If the watch allows you, cover any exposed thief priced below you for this bell. Both of you return free after payment."
+    }
+  },
+  "cards": [
+    {
+      "key": "B01",
+      "name": "Nella Ninepins",
+      "subject": "Skittle sharp",
+      "color": "Red",
+      "emblem": "Key",
+      "value": 4,
+      "power": "Margin",
+      "story": "The pins fall before her ball has left her hand.",
+      "design": "With a 5 in front she takes 9. A bigger star might clear the crowd too soon.",
+      "portrait": [
+        0,
+        0,
+        0,
+        2
+      ]
+    },
+    {
+      "key": "B02",
+      "name": "Orso",
+      "subject": "Marching drummer",
+      "color": "Red",
+      "emblem": "Moon",
+      "value": 5,
+      "power": "Guild",
+      "story": "On his second downbeat every red coat in the square turns inside out.",
+      "design": "He can draw eyes off a Red 6. For Nella his ordinary price is the important part.",
+      "portrait": [
+        0,
+        1,
+        0,
+        2
+      ]
+    },
+    {
+      "key": "B03",
+      "name": "Penny Posy",
+      "subject": "Carnation seller",
+      "color": "Red",
+      "emblem": "Leaf",
+      "value": 2,
+      "power": "Coupon",
+      "story": "A regular customer gets a second carnation through the same buttonhole.",
+      "design": "Match Nella’s coat as a cheap understudy, or work two bells behind the same partner to double a modest take.",
+      "portrait": [
+        0,
+        2,
+        0,
+        2
+      ]
+    },
+    {
+      "key": "B04",
+      "name": "Kit Crooked Dice",
+      "subject": "Dice man",
+      "color": "Blue",
+      "emblem": "Key",
+      "value": 5,
+      "power": "Parity",
+      "story": "He always brings two cups. The dice appear in the one you did not choose.",
+      "design": "He can take the lead from an equally priced games caller. Covering Nella also pays, at the risk of exposing Inés.",
+      "portrait": [
+        0,
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "key": "B05",
+      "name": "Inés",
+      "subject": "Ribbon dancer",
+      "color": "Blue",
+      "emblem": "Star",
+      "value": 4,
+      "power": "Coupon",
+      "story": "One loop of ribbon around the wrist means the old routine. Two mean run.",
+      "design": "Stay with Kit for a second payment to earn 6. A change of decoy breaks the rhythm.",
+      "portrait": [
+        0,
+        1,
+        1,
+        2
+      ]
+    },
+    {
+      "key": "B06",
+      "name": "Father Brass",
+      "subject": "Street preacher",
+      "color": "Gold",
+      "emblem": "Crown",
+      "value": 7,
+      "power": "Shelter",
+      "story": "A brass trumpet, a gold tooth and news of the end of the world.",
+      "design": "Keep him free to interrupt a sweep. A temporary rescue releases both people after this bell.",
+      "portrait": [
+        0,
+        2,
+        1,
+        2
+      ]
+    },
+    {
+      "key": "B07",
+      "name": "The Red Widow",
+      "subject": "Ballad seller",
+      "color": "Red",
+      "emblem": "Moon",
+      "value": 6,
+      "power": "Recourse",
+      "story": "The other singers all wear her widow’s weeds. Half the city has seen her hang.",
+      "design": "Orso can cover her despite his lower price. A cheap red coat can buy her way out of jail even if she loses him.",
+      "portrait": [
+        1,
+        0,
+        0,
+        3
+      ]
+    },
+    {
+      "key": "B08",
+      "name": "Milo Glass",
+      "subject": "Mirror juggler",
+      "color": "Gold",
+      "emblem": "Key",
+      "value": 5,
+      "power": "Recourse",
+      "story": "In the mirror the watch sees a whole row of identical hands reaching for the purse.",
+      "design": "Kit can cover him at parity. If Kit deserts him, a cheaper games caller or Gold coat can stand in at the jail.",
+      "portrait": [
+        1,
+        1,
+        0,
+        3
+      ]
+    },
+    {
+      "key": "B09",
+      "name": "Dove",
+      "subject": "Fan dancer",
+      "color": "Violet",
+      "emblem": "Star",
+      "value": 3,
+      "power": "Reissue",
+      "story": "One paper fan goes in through the bars. Two come out.",
+      "design": "An affordable worker to abandon if you have an adjustment left. The second arrest sticks.",
+      "portrait": [
+        1,
+        2,
+        0,
+        3
+      ]
+    },
+    {
+      "key": "B10",
+      "name": "Old Nettles",
+      "subject": "Garland seller",
+      "color": "Green",
+      "emblem": "Leaf",
+      "value": 4,
+      "power": "Patron",
+      "story": "Her cries drown out any stall one pitch down.",
+      "design": "A 3 in any other trade can work behind her. A 2 still needs to match.",
+      "portrait": [
+        1,
+        0,
+        1,
+        3
+      ]
+    },
+    {
+      "key": "B11",
+      "name": "Lucan",
+      "subject": "Palm reader",
+      "color": "Violet",
+      "emblem": "Crown",
+      "value": 6,
+      "power": "Accord",
+      "story": "He tells the future by the color of the cuff on the other hand.",
+      "design": "An equal-priced Red singer or Blue dancer can distract for him without sharing his act.",
+      "portrait": [
+        1,
+        1,
+        1,
+        3
+      ]
+    },
+    {
+      "key": "B12",
+      "name": "Basil Rook",
+      "subject": "Auction crier",
+      "color": "Gold",
+      "emblem": "Crown",
+      "value": 8,
+      "power": "Guild",
+      "story": "He can sell the crowd its own hats. Gold hats go first.",
+      "design": "One of the few people who can hide a Gold 9. Taking a worker’s role himself needs help.",
+      "portrait": [
+        1,
+        2,
+        1,
+        3
+      ]
+    },
+    {
+      "key": "B13",
+      "name": "Lark",
+      "subject": "Flower girl",
+      "color": "Green",
+      "emblem": "Leaf",
+      "value": 1,
+      "power": "Salvage",
+      "story": "She knows which guard buys flowers twice each Friday, and for whom.",
+      "design": "A tiny take makes her easy to spend for a captive. A Green or floral booking may be worth more.",
+      "portrait": [
+        1,
+        0,
+        2,
+        3
+      ]
+    },
+    {
+      "key": "B14",
+      "name": "Isola",
+      "subject": "Knife dancer",
+      "color": "Blue",
+      "emblem": "Star",
+      "value": 6,
+      "power": "Margin",
+      "story": "One inch more and the blade would have cut the purse string in full view.",
+      "design": "Look for a 7 in Blue or Dance. A safe 8 gives away the five extra crowns.",
+      "portrait": [
+        1,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "key": "B15",
+      "name": "Sister Rue",
+      "subject": "Rosary caller",
+      "color": "Green",
+      "emblem": "Crown",
+      "value": 5,
+      "power": "Recourse",
+      "story": "In a procession of green hoods she is always the third woman the watch stops.",
+      "design": "Even a one-crown street caller can buy back all five crowns by wearing the right hood or sharing her act.",
+      "portrait": [
+        1,
+        2,
+        2,
+        3
+      ]
+    },
+    {
+      "key": "B16",
+      "name": "Vesper",
+      "subject": "Fire dancer",
+      "color": "Violet",
+      "emblem": "Star",
+      "value": 7,
+      "power": "Shelter",
+      "story": "When she drops the lit baton, the whole square falls back.",
+      "design": "Save her for a bell if several workers face arrest. Her normal dance partnerships last longer.",
+      "portrait": [
+        2,
+        0,
+        0,
+        3
+      ]
+    },
+    {
+      "key": "B17",
+      "name": "Aunt Cherry",
+      "subject": "Cherry-pit gambler",
+      "color": "Red",
+      "emblem": "Key",
+      "value": 3,
+      "power": "Margin",
+      "story": "She never lets the stakes rise more than a penny at a time.",
+      "design": "With Nella drawing eyes she takes 8. That puts one of your best workers in a silent role.",
+      "portrait": [
+        2,
+        1,
+        0,
+        3
+      ]
+    },
+    {
+      "key": "B18",
+      "name": "Silas",
+      "subject": "Bottle player",
+      "color": "Red",
+      "emblem": "Moon",
+      "value": 8,
+      "power": "Patron",
+      "story": "His seventh bottle is silent. Everyone leans forward to hear it.",
+      "design": "Can take the crowd from any 7, even a rival company’s dancer. Too valuable to leave idle for long.",
+      "portrait": [
+        2,
+        2,
+        0,
+        3
+      ]
+    },
+    {
+      "key": "B19",
+      "name": "Mina Lace",
+      "subject": "Buttonhole maker",
+      "color": "Blue",
+      "emblem": "Leaf",
+      "value": 2,
+      "power": "Reissue",
+      "story": "Her longest hatpin lives down the back of her collar.",
+      "design": "She can leave jail once and go directly into a booking. Plan for the adjustment cost.",
+      "portrait": [
+        2,
+        0,
+        1,
+        3
+      ]
+    },
+    {
+      "key": "B20",
+      "name": "Jo of the Steps",
+      "subject": "Stair dancer",
+      "color": "Blue",
+      "emblem": "Star",
+      "value": 7,
+      "power": "Guild",
+      "story": "He taught half the company how to fall down a staircase and get paid for it.",
+      "design": "A reliable match for Isola or a Blue star worth 8. The better job depends on who can cover Jo.",
+      "portrait": [
+        2,
+        1,
+        1,
+        3
+      ]
+    },
+    {
+      "key": "B21",
+      "name": "Belladonna",
+      "subject": "Night florist",
+      "color": "Green",
+      "emblem": "Leaf",
+      "value": 5,
+      "power": "Parity",
+      "story": "The two bouquets are identical. Only one contains the ring.",
+      "design": "Lead another flower seller worth 5 or provide routine cover for Old Nettles.",
+      "portrait": [
+        2,
+        2,
+        1,
+        3
+      ]
+    },
+    {
+      "key": "B22",
+      "name": "The Gilt Prince",
+      "subject": "Lottery barker",
+      "color": "Gold",
+      "emblem": "Key",
+      "value": 9,
+      "power": "Patron",
+      "story": "He names the winner before he pulls the ticket.",
+      "design": "An unmatched 8 can work for him. To earn his own price he needs a rule-breaking partner.",
+      "portrait": [
+        2,
+        0,
+        2,
+        3
+      ]
+    },
+    {
+      "key": "B23",
+      "name": "Zora",
+      "subject": "Scarf dancer",
+      "color": "Violet",
+      "emblem": "Star",
+      "value": 5,
+      "power": "Accord",
+      "story": "She ends her dance by tying two rival colors in a knot.",
+      "design": "An equal stranger in another livery can lead. Kit can draw eyes for her even with no shared act.",
+      "portrait": [
+        2,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "key": "B24",
+      "name": "Marcel Noose",
+      "subject": "Gallows humorist",
+      "color": "Gold",
+      "emblem": "Crown",
+      "value": 4,
+      "power": "Coupon",
+      "story": "His partner must laugh at the same place every night, a little louder each time.",
+      "design": "A modest take that grows if the same voice answers twice. Guard against a sweep of orators.",
+      "portrait": [
+        2,
+        2,
+        2,
+        3
+      ]
+    },
+    {
+      "key": "B25",
+      "name": "Sable",
+      "subject": "Fiddler",
+      "color": "Red",
+      "emblem": "Moon",
+      "value": 4,
+      "power": "Margin",
+      "story": "The bow comes within an inch of the drummer’s nose.",
+      "design": "Competes with Nella for Orso. A warning about Music can spoil the plan even when Sable is the worker and Orso is the decoy.",
+      "portrait": [
+        3,
+        0,
+        0,
+        3
+      ]
+    },
+    {
+      "key": "B26",
+      "name": "Rose-of-May",
+      "subject": "Maypole dancer",
+      "color": "Green",
+      "emblem": "Star",
+      "value": 6,
+      "power": "Guild",
+      "story": "She makes a garden out of crossed green ribbons.",
+      "design": "She can lead for another Green worth 6 or 7, including a flower seller with no dance training.",
+      "portrait": [
+        3,
+        1,
+        0,
+        3
+      ]
+    },
+    {
+      "key": "B27",
+      "name": "Colm",
+      "subject": "Loaded cup player",
+      "color": "Violet",
+      "emblem": "Key",
+      "value": 3,
+      "power": "Reissue",
+      "story": "He has spent the first night of every fair in the same unlocked cell.",
+      "design": "A cheap, recoverable worker when the stronger Violet partners are occupied. A second escape needs a friend.",
+      "portrait": [
+        3,
+        2,
+        0,
+        3
+      ]
+    },
+    {
+      "key": "B28",
+      "name": "Madam Pearl",
+      "subject": "Opera hawker",
+      "color": "Blue",
+      "emblem": "Moon",
+      "value": 8,
+      "power": "Shelter",
+      "story": "One sustained note sends the watch running to the wrong balcony.",
+      "design": "A free Pearl can rescue almost anyone below her price for one bell. A permanent partnership gives up that flexibility.",
+      "portrait": [
+        3,
+        0,
+        1,
+        3
+      ]
+    },
+    {
+      "key": "B29",
+      "name": "Saint Nobody",
+      "subject": "Relic seller",
+      "color": "Gold",
+      "emblem": "Crown",
+      "value": 1,
+      "power": "Salvage",
+      "story": "He offers to go into exile with the evidence tucked in his shoe.",
+      "design": "An easy sacrifice for a prized prisoner. Worth keeping if Gold or Oratory needs a cheap understudy.",
+      "portrait": [
+        3,
+        1,
+        1,
+        3
+      ]
+    },
+    {
+      "key": "B30",
+      "name": "Violet Jack",
+      "subject": "Violet seller",
+      "color": "Violet",
+      "emblem": "Leaf",
+      "value": 5,
+      "power": "Coupon",
+      "story": "A regular customer gets the second bunch wrapped in a stolen handkerchief.",
+      "design": "Belladonna can cover him at parity. Vesper offers a second route with a different risk.",
+      "portrait": [
+        3,
+        2,
+        1,
+        3
+      ]
+    },
+    {
+      "key": "B31",
+      "name": "Dame Sorrel",
+      "subject": "Wreath bearer",
+      "color": "Green",
+      "emblem": "Leaf",
+      "value": 7,
+      "power": "Accord",
+      "story": "She wears a wreath of rival companies’ tokens and keeps the receipts.",
+      "design": "A conspicuous worker who can slip behind an equal outsider. Rose can also hide her inside the company.",
+      "portrait": [
+        3,
+        0,
+        2,
+        3
+      ]
+    },
+    {
+      "key": "B32",
+      "name": "The Whistler",
+      "subject": "Bird caller",
+      "color": "Red",
+      "emblem": "Moon",
+      "value": 5,
+      "power": "Parity",
+      "story": "He learned to whistle the drum roll after the drummers left for supper.",
+      "design": "Can lead for Orso at equal price, freeing his fellow musician to earn. A Music sweep will catch either decoy.",
+      "portrait": [
+        3,
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "rosters": [
+    {
+      "key": "B-1",
+      "title": "Opening night",
+      "premise": "Six red coats. Nella and Sable compete for a drummer, and the flower seller can cover either in advance.",
+      "cards": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B08",
+        "B09",
+        "B10",
+        "B11",
+        "B13",
+        "B25",
+        "B26",
+        "B31",
+        "B32"
+      ],
+      "watch": [
+        "Music",
+        "Green",
+        "Red",
+        "Games"
+      ],
+      "audits": [
+        "Moon",
+        "Green",
+        "Red",
+        "Key"
+      ]
+    },
+    {
+      "key": "B-2",
+      "title": "The singing stair",
+      "premise": "Two rival payoffs run through Orso and Jo. Moving a decoy to protect one partnership can tear apart another.",
+      "cards": [
+        "B01",
+        "B02",
+        "B05",
+        "B07",
+        "B10",
+        "B11",
+        "B14",
+        "B15",
+        "B17",
+        "B19",
+        "B20",
+        "B24",
+        "B25",
+        "B28",
+        "B29",
+        "B32"
+      ],
+      "watch": [
+        "Blue",
+        "Music",
+        "Dance",
+        "Red"
+      ],
+      "audits": [
+        "Blue",
+        "Moon",
+        "Star",
+        "Red"
+      ]
+    },
+    {
+      "key": "B-3",
+      "title": "The crooked lottery",
+      "premise": "Six games callers. The Prince can hide an eight or work for nine behind a cheaper Gold crier.",
+      "cards": [
+        "B01",
+        "B03",
+        "B04",
+        "B06",
+        "B08",
+        "B09",
+        "B12",
+        "B13",
+        "B14",
+        "B16",
+        "B17",
+        "B18",
+        "B22",
+        "B23",
+        "B24",
+        "B27"
+      ],
+      "watch": [
+        "Games",
+        "Gold",
+        "Violet",
+        "Dance"
+      ],
+      "audits": [
+        "Key",
+        "Gold",
+        "Violet",
+        "Star"
+      ]
+    },
+    {
+      "key": "B-4",
+      "title": "The midnight garden",
+      "premise": "Belladonna can give Violet Jack repeat work at the same price. Which warnings separate them?",
+      "cards": [
+        "B02",
+        "B05",
+        "B06",
+        "B07",
+        "B10",
+        "B11",
+        "B15",
+        "B21",
+        "B23",
+        "B25",
+        "B26",
+        "B27",
+        "B29",
+        "B30",
+        "B31",
+        "B32"
+      ],
+      "watch": [
+        "Green",
+        "Flowers",
+        "Oratory",
+        "Violet"
+      ],
+      "audits": [
+        "Green",
+        "Leaf",
+        "Crown",
+        "Violet"
+      ]
+    },
+    {
+      "key": "B-5",
+      "title": "The brass parade",
+      "premise": "The only Gold pair can reverse the usual price order. Silas draws any seven, including the dancer who unlocks Isola’s bonus.",
+      "cards": [
+        "B02",
+        "B03",
+        "B07",
+        "B09",
+        "B12",
+        "B13",
+        "B14",
+        "B16",
+        "B18",
+        "B21",
+        "B22",
+        "B25",
+        "B26",
+        "B30",
+        "B31",
+        "B32"
+      ],
+      "watch": [
+        "Red",
+        "Dance",
+        "Music",
+        "Flowers"
+      ],
+      "audits": [
+        "Red",
+        "Star",
+        "Moon",
+        "Leaf"
+      ]
+    },
+    {
+      "key": "B-6",
+      "title": "The wreath market",
+      "premise": "Rose and Dame Sorrel can reverse the usual price order. The watch may care about their coats or their trades.",
+      "cards": [
+        "B05",
+        "B10",
+        "B12",
+        "B15",
+        "B17",
+        "B19",
+        "B20",
+        "B21",
+        "B22",
+        "B24",
+        "B26",
+        "B27",
+        "B28",
+        "B29",
+        "B30",
+        "B31"
+      ],
+      "watch": [
+        "Green",
+        "Flowers",
+        "Gold",
+        "Oratory"
+      ],
+      "audits": [
+        "Green",
+        "Leaf",
+        "Gold",
+        "Crown"
+      ]
+    },
+    {
+      "key": "B-7",
+      "title": "The masked ball",
+      "premise": "Jo and Isola share a company with Madam Pearl. Give the rescue singer a permanent job and she cannot interrupt another arrest.",
+      "cards": [
+        "B03",
+        "B04",
+        "B08",
+        "B09",
+        "B11",
+        "B13",
+        "B14",
+        "B16",
+        "B18",
+        "B19",
+        "B20",
+        "B21",
+        "B23",
+        "B27",
+        "B28",
+        "B30"
+      ],
+      "watch": [
+        "Violet",
+        "Dance",
+        "Blue",
+        "Flowers"
+      ],
+      "audits": [
+        "Violet",
+        "Star",
+        "Blue",
+        "Leaf"
+      ]
+    },
+    {
+      "key": "B-8",
+      "title": "The last procession",
+      "premise": "Six Gold coats, five games callers. Only Basil can put the nine-crown Prince to work in a lasting partnership.",
+      "cards": [
+        "B01",
+        "B04",
+        "B06",
+        "B08",
+        "B12",
+        "B15",
+        "B16",
+        "B17",
+        "B18",
+        "B19",
+        "B20",
+        "B22",
+        "B23",
+        "B24",
+        "B28",
+        "B29"
+      ],
+      "watch": [
+        "Gold",
+        "Games",
+        "Blue",
+        "Oratory"
+      ],
+      "audits": [
+        "Gold",
+        "Key",
+        "Blue",
+        "Crown"
+      ]
+    }
+  ]
+}
