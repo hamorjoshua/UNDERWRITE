@@ -2,17 +2,43 @@
 
 ## The Fair of Stolen Saints
 
-Every deal uses 16 of the 32 thieves. The opening has four free thieves and four offers. Each program supplies all 24 orders of four warnings and 24 different orders of the thieves. The first 192 candidates all qualified. No frequency of booking was required for inclusion.
+### Five companies
 
-A booked understudy protects a threatened pair for one bell. The original decoy returns after payment. The statement names the thief who actually covered the worker, which determines the next repeat bonus. The exposed worker and remaining base payments stay at the top of the repair drawer while the rest of the bill scrolls.
+Each of the 32 thieves has a shared talent and a personal trick. Only the shared part can travel as a ribbon. Prices, coats, acts and both rules stay with the character across deals. No two thieves with the same talent and a shared coat or act are within one crown of each other.
 
-Each character belongs to exactly four lists. Every list includes every talent. A new ranked deal shuffles which order you see next. It never rerolls a character’s attributes. The same position can belong to different people in consecutive deals. Only a run ribbon follows that position between deals.
+| Company | What to look for |
+| --- | --- |
+| Firecrackers · Red | Three musicians lead an equal. Three workers earn a premium with a decoy one crown dearer. |
+| Tide Players · Blue | Three workers build up repeat income. Three rescuers add four when they step in at the bell. |
+| Thorn Guild · Green | Three flower sellers buy pardons. The other three workers take matching cover at any price. |
+| Sun Court · Gold | Three orators cover even their most expensive colleagues. Others can cover a rival one or two crowns cheaper. |
+| Midnight Masks · Violet | Three dancers can slip out of jail once. The others hide behind equally priced outsiders. |
 
-The set identifier `bell-1` is independent of rules edition 4. A saved game without a set identifier loads through its original catalogue. The printed orders carry complete top-rank guides. Replay stops at the chosen target, including when a ribbon brings a win forward.
+A decoy can now add to the worker’s earnings. An understudy collects any applicable bonus in place of the original decoy. The watch still applies to the person who works the bell. The original pair returns after payment.
 
-`src/print.test.ts` checks every order at all eight ranks, each top guide against the controls, and all nine reward choices for each final order with a fixed pair of preceding orders. Every top guide includes a choice that depends on a talent. Removing the talents prevents that line from reaching even the first target. This says nothing about whether a different blank-card line could win.
+### Crews and targets
 
-The public-information benchmark now reads these 192 orders by default. Its historical comparison is available with `--archive`. Earlier measurements below describe the original catalogues and use the engine’s original vocabulary.
+The second print uses `bell-2` and the original uses `bell-1`. Both still use rules edition 4. Earlier saves keep their cards, targets, deals, guides, stories and ribbon choices.
+
+Every program has two leads among the eight visible thieves and at least five performers with its featured coat or act. The rest come from a seeded shuffle of the entire cast. Each program spans all 32 thieves over its 24 nights and uses every permutation of its four warnings. Every one of the 192 crews is distinct, even ignoring arrival order.
+
+Run `node scripts/fair.ts > /tmp/fair.json` and `cmp /tmp/fair.json src/fair.json` to reproduce the bank. All 192 seeds are included. For each seed, the planner plays 18 times using the current market and the two visible warnings. The best total sets Rank 8. Rank 1 sits six crowns below the lowest total or 21 below the best, whichever gives the wider range. The intervening targets divide the difference as evenly as whole crowns allow. Adjacent ranks differ by 3–10 crowns in this bank.
+
+The generator looks for a winning guide that needs at least one special move and cannot reach Rank 1 on the same line with blank cards. It skips guides containing a forced pass that a ribbon could make illegal. This selection leaves both the deal and its targets unchanged. Tests replay every rank, the top guides through the controls and all nine final ribbon combinations for a fixed pair of preceding orders per deal.
+
+### Measurements
+
+`node scripts/impact.ts` removes a single shared talent, leaves the personal trick active and replays the same Rank 8 moves. The counts below show how often the line became illegal or fell short among appearances of cards carrying that talent. The first print used different deals and carriers. The comparison measures reliance on the printed rules in these particular wins.
+
+| Talent | First print | Second print | New opportunity |
+| --- | ---: | ---: | --- |
+| Mistaken identity | 18/288 | 133/281 | A cheap match can serve as a decoy as well as a jail substitute. |
+| Raise a scene | 21/288 | 111/280 | Add four crowns when stepping in at the bell, including as a booked understudy. |
+| Slip the lock | 36/288 | 155/308 | A worker earns two more while their coat or act is barred. The once-only escape remains. |
+
+Use `--first` for the original print and `--whole --detail` to remove both rules on one person at a time. Removing both affected at least one third of the wins featuring each thief. A player who picked different moves might still win.
+
+`node scripts/benchmark.ts` makes 960 new attempts with the same kind of planner used for calibration. The win rates from Rank 1 to 8 were 98.9%, 96.9%, 91.7%, 78.3%, 60.1%, 39.1%, 20.1% and 7.6%. The 192 sample wins used 319 understudies, including 155 worth no more than the worker. These figures describe simulations. Difficulty for human players still needs playtesting.
 
 ## Earlier rules and experiments
 

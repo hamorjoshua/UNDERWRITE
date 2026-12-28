@@ -20,7 +20,9 @@ Labels on the pairing buttons distinguish covered work from earnings at risk. **
 
 Portrait marks show ready actions, passive effects, scoring bonuses, effects awaiting a trigger and spent actions. Tap a portrait for the full text or open **Rules** for the key.
 
-Open **Deals** to set a rank or meet all 32 characters. Each has a fixed portrait, name, pair of traits, value and talent. Each deal uses 16 of them. The game draws from 192 tested orders without replacement. Each has eight increasing targets. Undo stops at new information and the end of a live deal.
+Open **Deals** to set a rank or meet the 32 thieves by company. Each thief has a shared talent and a personal trick. Nella can work behind any 5. Kit costs 5 and adds 3 when covering a 4. Pair them and Nella takes 12 crowns at the bell, provided the watch allows Kit.
+
+Each of the 192 tested orders has a different crew of 16. The two leads in the opening note are already at the fair or in the back room. The rest of the company changes from night to night. Each rank adds at least three crowns to the target. Undo stops at new information and the end of a live deal.
 
 **New run** draws three orders. Each win offers three ribbons. Choose one to add a talent to the same position for the rest of the run, alongside the character’s own print. The rank rises by two per stage, up to 8.
 
@@ -37,7 +39,9 @@ Node 22.18 or newer.
 | `npm ci` | Installs what the build needs |
 | `npm run dev` | Serves the game while it is being worked on, without the offline parts |
 | `npm test` | Replays the guides at all eight ranks and runs the rule, save and frame tests |
-| `node scripts/benchmark.ts` | Measures the fixed cast with printed, ignored and blank abilities |
+| `node scripts/benchmark.ts` | Measures the cast with printed, ignored and blank abilities |
+| `node scripts/impact.ts` | Replays Rank 8 guides without one shared talent at a time. Use `--whole` to remove its personal trick too, or `--first` for the first print |
+| `node scripts/fair.ts > /tmp/fair.json` | Rebuilds the second print for comparison with `src/fair.json` |
 | `node scripts/benchmark.ts 5 192 --archive` | Repeats the previous generated-deck benchmark |
 | `npm run frame -- check` | Verifies the shared frame is unchanged |
 | `npm run build` | Checks the types and builds into `dist/` |
@@ -47,8 +51,8 @@ Anything merged into `main` is tested, built and published at <https://hamorjosh
 
 ## Maintenance
 
-- `src/cast.json` holds the named cards, traits, talents and eight lists. `src/orders.json` stores the orders, targets and top guides. Each order is a list of print keys. Preserve the order indices for saved games.
-- `src/print.ts` assigns each print a local position. `src/session.ts` manages the bag, ranks, rewards and restore checks. `src/cards.ts` and `src/game.ts` still define the same rules.
+- `src/companies.ts` defines the current prices, shared talents and personal tricks. `src/fair.json` stores the new crews, targets and winning moves. `src/cast.json` supplies the shared names, artwork and stories as well as the first print. Its original deals remain in `src/orders.json`.
+- `src/print.ts` assigns each print a local position. `src/session.ts` manages the bag, ranks, rewards and restore checks. `src/cards.ts` selects the correct rules for each print. `src/game.ts` counts the worker and the actual decoy when quoting a payment.
 - `src/tips.ts` chooses examples from visible cards and legal moves. `src/tour.ts` places the tips and tracks which ones have appeared.
 - `src/main.ts` handles the shell. `src/stage.ts`, `src/faces.ts` and `src/world.css` draw the board using images in `public/art/`. `src/motion.ts` follows a face when it changes places.
 - `src/stock.ts`, `src/view.ts`, past catalogues and guide policies remain for earlier saves, practice and comparisons. Never regenerate an existing set in place.

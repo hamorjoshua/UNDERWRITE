@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { initial, legal, play } from './game.ts'
-import { orders, printed } from './print.ts'
+import { firstOrders, orders, printed } from './print.ts'
 import { boardTips } from './tips.ts'
 import { automatic, progress } from './tour.ts'
 
@@ -50,8 +50,8 @@ test('every opening teaches three steps, later tips appear singly and leave the 
 })
 
 function tips(n: number, selection = '') {
-  const t = printed(0, 7)
-  const s = orders[0]!.guide.slice(0, n).reduce((state, move) => play(t, state, move), initial(t))
+  const t = printed(0, 7, 'bell-1')
+  const s = firstOrders[0]!.guide.slice(0, n).reduce((state, move) => play(t, state, move), initial(t))
   return boardTips(t, s, legal(t, s), selection)
 }
 

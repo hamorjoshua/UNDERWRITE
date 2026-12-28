@@ -54,7 +54,7 @@ export function sample(t: Table, path: Move[], limit: number, ops: Record<string
   return peak
 }
 export function stripped(t: Table): Table {
-  return { ...t, deck: t.deck.map((c) => ({ ...c, power: null, extra: [] })) }
+  return { ...t, deck: t.deck.map((c) => ({ ...c, printKey: undefined, power: null, extra: [] })) }
 }
 export function qualifies(t: Table, path: Move[], low: number) {
   const blank = stripped(t)

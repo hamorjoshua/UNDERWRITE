@@ -2,13 +2,14 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { initial, legal, play, type Move } from './game.ts'
 import { icon, traitIcon } from './icons.ts'
-import { orders, printed } from './print.ts'
+import { firstOrders, orders, printed } from './print.ts'
 import { explain, scene } from './stage.ts'
 import { bellChange, forecast, recruitment, talentMarks } from './forecast.ts'
 
+// Fixed snapshots from the first print. The full-guide checks below exercise the current print.
 function position(index: number, steps: number) {
-  const t = printed(index, 7)
-  const s = orders[index]!.guide.slice(0, steps).reduce((s, m) => play(t, s, m), initial(t))
+  const t = printed(index, 7, 'bell-1')
+  const s = firstOrders[index]!.guide.slice(0, steps).reduce((s, m) => play(t, s, m), initial(t))
   return { t, s, view: (selection = '') => scene(t, s, legal(t, s), selection) }
 }
 
@@ -74,7 +75,7 @@ test('repairs highlight legal cover for the focused gap and the last bell ends a
   assert.deepEqual(matches(body), [7])
   assert.match(dock!, /Decoy · Rose-of-May/)
   assert.match(dock!, /1 bell at stake/)
-  const end = position(0, orders[0]!.guide.length).view()
+  const end = position(0, firstOrders[0]!.guide.length).view()
   assert.doesNotMatch(end.body, /class="warnings"|class="risk"|>Take<|watched/)
 })
 
@@ -129,7 +130,7 @@ test('forecast separates covered, threatened and potential crowns, including und
   assert.match(after.view().body, /Bell 2/)
   const repair = position(0, 27)
   assert.match(repair.view().dock!, /Covered 29 \(\+3\) · 6 at risk/)
-  assert.doesNotMatch(position(0, orders[0]!.guide.length).view().body, /class="forecast/)
+  assert.doesNotMatch(position(0, firstOrders[0]!.guide.length).view().body, /class="forecast/)
 })
 
 test('a ribbon keeps its own mark even after a once-only action is spent', () => {

@@ -1,4 +1,5 @@
 import type { Card, Power, Table } from './cards.ts'
+import { signature } from './companies.ts'
 import { bears, bonds, legal, play, quote, reserveQuote, type Move, type State } from './game.ts'
 import type { TalentMark } from './faces.ts'
 
@@ -12,8 +13,12 @@ export function talentMarks(c: Card, s: State, moves: Move[]): TalentMark[] {
         return s.reissued.includes(c.id) ? 'Spent' : available('reissue') ? 'Ready' : 'Timed'
       case 'Salvage':
         return s.retired.includes(c.id) ? 'Spent' : available('salvage') ? 'Ready' : 'Timed'
-      case 'Shelter':
-        return available('bridge') ? 'Ready' : 'Timed'
+      case 'Shelter': {
+        const canStepIn = signature(c) && moves.some((m) =>
+          (m[0] === 'standby' || (m[0] === 'cover' && s.stage === 'audit')) && m[2] === c.id
+        )
+        return available('bridge') || canStepIn ? 'Ready' : 'Timed'
+      }
       case 'Margin':
       case 'Coupon':
         return 'Bonus'

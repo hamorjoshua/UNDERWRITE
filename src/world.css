@@ -325,6 +325,11 @@
   font-size: 14px;
   line-height: 1.3;
 }
+.talent .trick {
+  display: block;
+  margin-top: 3px;
+  color: var(--deep);
+}
 .talent .eyebrow {
   margin: 3px 0;
 }

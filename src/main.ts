@@ -2,7 +2,7 @@ import { start } from './frame/start.ts'
 import './style.css'
 import { inscription, powers, presets, type Power } from './cards.ts'
 import { deals } from './deals.ts'
-import { cast, orders, rosters, person, print, setID, setName, title } from './print.ts'
+import { billFor, cast, orders, person, printing, setID, setName, title } from './print.ts'
 import { icon } from './icons.ts'
 import { directory, image, legend } from './faces.ts'
 import * as stage from './stage.ts'
@@ -123,11 +123,17 @@ function finishSequence() {
 }
 function rosterOf(mode: Mode) {
   return fresh(mode) && mode.set
-    ? rosters.find((r) => r.key === orders[mode.order[indexOf(mode)]!]!.roster)
+    ? billFor(mode.set, mode.order[indexOf(mode)]!)
     : undefined
 }
 function illustrations(ids: number[]) {
   return '<div class="cameos">' + ids.map((id) => image(person(table.deck[id]!))).join('') + '</div>'
+}
+function headliners(roster: ReturnType<typeof billFor>) {
+  const ids = 'leads' in roster
+    ? roster.leads.map((key) => table.deck.findIndex((c) => c.printKey === key))
+    : [0, 1]
+  return illustrations(ids)
 }
 function playbill() {
   const roster = rosterOf(game.mode)
@@ -135,7 +141,7 @@ function playbill() {
   show(
     roster.title,
     '<div class="playbill">' +
-      illustrations([0, 1]) +
+      headliners(roster) +
       '<h3>' +
       setName +
       '</h3><p>' +
@@ -147,10 +153,10 @@ function playbill() {
       '</p></div>'
   )
 }
-function openingCard(roster: (typeof rosters)[number]) {
+function openingCard(roster: ReturnType<typeof billFor>) {
   return (
     '<div class="invitation">' +
-    illustrations([0, 1]) +
+    headliners(roster) +
     '<div><strong>' +
     story.opening +
     '</strong> <span>' +
@@ -182,7 +188,7 @@ function change(next: Save, deal = true) {
 }
 function startNew(kind: 'challenge' | 'journey' | 'single') {
   const old = slots[kind]?.mode
-  const avoid = old && fresh(old) ? old.order : []
+  const avoid = old && fresh(old) && old.set === setID ? old.order : []
   const mode: Mode =
     kind === 'single'
       ? { kind, index: practice, enabled }
@@ -493,7 +499,7 @@ function setup(keep = false) {
       setName +
       ' · ' +
       cast.length +
-      ' named characters. Every deal draws from 192 verified orders. Higher ranks raise the target.</p>' +
+      ' thieves in five companies. Each of the 192 deals brings a different crew of 16. Each rank asks for at least 3 more crowns.</p>' +
       btn('Meet the cast · ' + cast.length, 'cast') +
       btn('New deal · Rank ' + (rank + 1), 'ask', 'challenge', 'primary') +
       '<h3>Three-deal run</h3><p>After a win, tie a ribbon to an arrival position. It adds a talent there for the rest of the run. Ranks rise by two each stage up to 8. Losing ends the run.</p>' +
@@ -552,7 +558,10 @@ function reward() {
   const next = tableFor(
     m.kind === 'run'
       ? blank(indexOf(m) + 1)
-      : challenge(m.order[indexOf(m) + 1]!, Math.min(7, rankOf(m) + 2), m.set ? undefined : m.edition)
+      : {
+          ...challenge(m.order[indexOf(m) + 1]!, Math.min(7, rankOf(m) + 2), m.edition),
+          set: m.set,
+        }
   )
   show(
     'Choose a reward',
@@ -575,9 +584,9 @@ function reward() {
                   '<b>' +
                   presentation(next).rewardLabel(next, id) +
                   ' · ' +
-                  (next.set ? print[p].name : p) +
+                  (next.set ? printing(next.set)[p].name : p) +
                   '</b>' +
-                  hint(next.set ? print[p].text : inscription(next.deck[id]!, p))
+                  hint(next.set ? printing(next.set)[p].text : inscription(next.deck[id]!, p))
               )
               .join(''),
             'accept',
@@ -644,7 +653,7 @@ function select(button: HTMLButtonElement) {
       undo()
       break
     case 'cast':
-      show(setName, directory())
+      show(setName, directory(table.set))
       break
     case 'rules':
       show(
@@ -662,15 +671,17 @@ function select(button: HTMLButtonElement) {
             .join('') +
           '</ol><p>Undo stops at a reveal or the end of a live deal. Practice has unrestricted undo and its own guides.</p>' +
           (table.set ? btn('Meet the cast · ' + cast.length, 'cast') : '') +
-          '<h3>Abilities</h3>' +
+          (table.set === setID
+            ? '<h3>Shared talents</h3><p>Each thief also has a personal trick. Tap a portrait to see both. Decoy bonuses count for the person who actually covers the worker, including an understudy.</p>'
+            : '<h3>Abilities</h3>') +
           (table.set ? legend() : '') +
           powers
             .map(
               (p) =>
                 '<p><b>' +
-                (table.set ? print[p].name : p) +
+                (table.set ? printing(table.set)[p].name : p) +
                 '</b> · ' +
-                (table.set ? print[p].text : inscription(table.deck[0]!, p)) +
+                (table.set ? printing(table.set)[p].text : inscription(table.deck[0]!, p)) +
                 '</p>'
             )
             .join('')

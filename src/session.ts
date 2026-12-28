@@ -1,5 +1,5 @@
 import { third } from './third.ts'
-import { setID, printed, orders } from './print.ts'
+import { bankFor, setID, printed, orders } from './print.ts'
 import { powers, rewards, transfers, trade, type Power, type Table, type Inscription } from './cards.ts'
 import { second } from './second.ts'
 import { original } from './original.ts'
@@ -12,7 +12,7 @@ import { initial, legal, outcome, play, type State, type Move } from './game.ts'
 
 // The old single and run formats stay readable as practice saves.
 export type Fresh = {
-  set?: typeof setID
+  set?: Table['set']
   edition: 1 | 2 | 3 | 4
   kind: 'challenge' | 'journey'
   rank: number
@@ -86,7 +86,7 @@ export function offers(m: Fresh, stage = m.picks.length): Inscription[] {
   const r = random((m.order[0]! + 1) * 12737 + (m.order[stage + 1]! + 13) * 131071)
   const next = m.order
     .slice(stage + 1)
-    .map((id) => (m.set ? printed(id, 0) : generate(bank(m)[id]![0]!, m.edition)))
+    .map((id) => (m.set ? printed(id, 0, m.set) : generate(bank(m)[id]![0]!, m.edition)))
   const prior = stage ? offers(m, 0)[m.picks[0]!]![0] : -1
   const ids = shuffle(
     Array.from({ length: 8 }, (_, i) => i).filter((i) => i !== prior),
@@ -103,7 +103,7 @@ export function tableFor(mode: Mode): Table {
   if (fresh(mode)) {
     const id = mode.order[mode.picks.length]!
     const row = bank(mode)[id]!
-    const t = mode.set ? printed(id, rankOf(mode)) : generate(row[0]!, mode.edition)
+    const t = mode.set ? printed(id, rankOf(mode), mode.set) : generate(row[0]!, mode.edition)
     if (!mode.set) t.target = row[2 + rankOf(mode)]!
     mode.picks.forEach((pick, i) => {
       const [id, power] = offers(mode, i)[pick]!
@@ -146,7 +146,7 @@ export function guideFor(mode: Mode): Move[] {
     // Replay the verified decisions from the original print. Rewards
     // preserve that path and can bring victory forward.
     const path = mode.set
-      ? orders[mode.order[mode.picks.length]!]!.guide
+      ? bankFor(mode.set)[mode.order[mode.picks.length]!]!.guide
       : (mode.edition === 1 ? previous : plan)(generate(row[0]!, mode.edition), row[1]!).moves
     const table = tableFor(mode)
     let state = initial(table)
@@ -172,7 +172,7 @@ export function guideFor(mode: Mode): Move[] {
 const choice = (x: unknown) => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x < 3
 function validMode(m: Mode) {
   if (fresh(m)) {
-    if (m.set !== undefined && (m.set !== setID || m.edition !== 4)) return false
+    if (m.set !== undefined && ((m.set !== setID && m.set !== 'bell-1') || m.edition !== 4)) return false
     const count = m.kind === 'journey' ? 3 : 1
     return (
       (m.edition === 1 || m.edition === 2 || m.edition === 3 || m.edition === 4) &&
@@ -182,7 +182,7 @@ function validMode(m: Mode) {
       Array.isArray(m.order) &&
       m.order.length === count &&
       new Set(m.order).size === count &&
-      m.order.every((i) => Number.isInteger(i) && i >= 0 && i < (m.set ? orders.length : bank(m).length)) &&
+      m.order.every((i) => Number.isInteger(i) && i >= 0 && i < (m.set ? bankFor(m.set).length : bank(m).length)) &&
       Array.isArray(m.picks) &&
       m.picks.length < count &&
       m.picks.every(choice)

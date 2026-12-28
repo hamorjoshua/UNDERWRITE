@@ -1,11 +1,11 @@
-import type { Card, Power } from './cards.ts'
-import { cast, person, print, trait } from './print.ts'
+import type { Card, Color, Table } from './cards.ts'
+import { cast, firstCast, person, print, printing, trait } from './print.ts'
+import { companies, signature } from './companies.ts'
 import { icon, traitIcon } from './icons.ts'
 import { tag, hint } from './pieces.ts'
 
 type Member = (typeof cast)[number]
 export const nameOf = (c: Card) => person(c).name
-export const ability = (p: Power) => '<b>' + print[p].name + '</b> · ' + print[p].text
 export const talentLabels = {
   Ready: 'Action ready',
   Passive: 'Passive effect',
@@ -18,14 +18,24 @@ export const legend = () =>
   '<div class="talent-key">' +
   (Object.keys(talentLabels) as TalentMark[]).map((mark) => icon(mark) + talentLabels[mark]).join('') +
   '</div>'
-export const wording = (c: Card, marks?: TalentMark[]) =>
-  [c.power!, ...(c.extra ?? [])]
+export function wording(c: Card, marks?: TalentMark[]) {
+  const trick = signature(c)
+  const rules = printing(trick ? 'bell-2' : 'bell-1')
+  return [c.power!, ...(c.extra ?? [])]
     .map((p, i) => {
       const mark = marks?.[i]
-      const status = mark ? icon(mark) + ' ' + talentLabels[mark] + ' · ' : ''
-      return '<span class="talent">' + tag(status + (i ? 'Ribbon · ' : '') + print[p].when) + ability(p) + '</span>'
+      const labelText =
+        mark === 'Spent' && trick && p === 'Reissue'
+          ? 'Escape used · Bell bonus active'
+          : mark && talentLabels[mark]
+      const status = mark ? icon(mark) + ' ' + labelText + ' · ' : ''
+      const { name, text, when } = rules[p]
+      const label = tag(status + (i ? 'Ribbon · ' : '') + when)
+      const personal = trick && !i ? '<strong class="trick">' + trick.text + '</strong>' : ''
+      return '<span class="talent">' + label + '<b>' + name + '</b> · ' + text + personal + '</span>'
     })
     .join('')
+}
 
 export function image(m: Member) {
   const [sheet, x, y, n] = m.portrait as [number, number, number, number]
@@ -90,30 +100,52 @@ export const detail = (c: Card) =>
   nameOf(c) +
   '</strong> · ' +
   c.value +
-  hint('<span class="marks ' + c.color + '">' + traits(c) + '</span>') +
+  hint(
+    '<span class="marks ' +
+      c.color +
+      '">' +
+      traits(c) +
+      (signature(c) ? '<span>' + companies[c.color].name + '</span>' : '') +
+      '</span>'
+  ) +
   '</div></div>'
 
-export function directory() {
+function biography(m: Member) {
+  const c = { ...m, id: 0, printKey: m.key }
   return (
-    '<div class="cast-list">' +
-    cast
-      .map((m) => {
-        const c = { ...m, id: 0, printKey: m.key }
-        const role = m.subject
-        return (
-          '<details><summary>' +
-          detail(c) +
-          '</summary><div class="bio">' +
-          tag(m.key + ' · ' + role) +
-          wording(c) +
-          '<p><i>' +
-          m.story +
-          '</i></p>' +
-          hint(m.design) +
-          '</div></details>'
-        )
-      })
-      .join('') +
-    '</div>'
+    '<details><summary>' +
+    detail(c) +
+    '</summary><div class="bio">' +
+    tag(m.key + ' · ' + m.subject) +
+    wording(c) +
+    '<p><i>' +
+    m.story +
+    '</i></p>' +
+    (m.design ? hint(m.design) : '') +
+    '</div></details>'
   )
+}
+
+export function directory(set?: Table['set']) {
+  const entries =
+    set === 'bell-1'
+      ? firstCast.map(biography).join('')
+      : (Object.keys(companies) as Color[])
+          .map((coat) => {
+            const { name, style } = companies[coat]
+            return (
+              '<h3>' +
+              name +
+              ' · ' +
+              coat +
+              '</h3>' +
+              hint(style) +
+              cast
+                .filter((c) => c.color === coat)
+                .map(biography)
+                .join('')
+            )
+          })
+          .join('')
+  return '<div class="cast-list">' + entries + '</div>'
 }

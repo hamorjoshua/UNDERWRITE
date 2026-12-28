@@ -1,3 +1,5 @@
+import { shared, signature } from './companies.ts'
+
 export type Color = 'Red' | 'Blue' | 'Green' | 'Violet' | 'Gold'
 export type Emblem = 'Moon' | 'Leaf' | 'Crown' | 'Star' | 'Key'
 export type Trait = Color | Emblem
@@ -7,6 +9,7 @@ type Invoice = Cover & { repeated: boolean; repaired: boolean; risk: Trait }
 export type Clause = {
   text: string
   covers?: (c: Cover) => boolean
+  backs?: (c: Invoice) => number
   pays?: (c: Invoice) => number
   redeemMatch?: boolean
   retire?: boolean
@@ -67,9 +70,15 @@ export function inscription(card: Card, p: Power) {
   return card.legacy ? (earlier[p] ?? book[p]).text : effects[p]
 }
 export function clauses(card: Card): Clause[] {
-  return [card.power, ...(card.extra ?? [])].flatMap((p) =>
-    p ? [card.legacy ? (earlier[p] ?? book[p]) : book[p]] : []
-  )
+  const personal = signature(card)
+  const rules: Clause[] = []
+  for (const p of [card.power, ...(card.extra ?? [])]) {
+    if (!p) continue
+    const replacement = card.legacy ? earlier[p] : personal ? shared[p] : undefined
+    rules.push(replacement ?? book[p])
+  }
+  if (personal) rules.push(personal)
+  return rules
 }
 // Classic practice uses the original six effects and reward choices.
 export const presets: Record<string, Power[]> = {
@@ -101,7 +110,7 @@ export type Card = {
   extra?: Power[]
 }
 export type Table = {
-  set?: 'bell-1'
+  set?: 'bell-1' | 'bell-2'
   edition?: 1 | 2 | 3 | 4
   live?: boolean
   revised?: boolean
