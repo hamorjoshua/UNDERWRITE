@@ -481,13 +481,24 @@ dialog::backdrop {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  gap: 2px;
   width: 100%;
-  padding: 0 5px;
+  padding: 0 3px;
   font: 500 12px/1.1 system-ui;
 }
 .corners b {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
   font: 600 21px/1 var(--serif);
+}
+.corners .sigil {
+  width: 0.78em;
+  height: 0.78em;
+}
+.print .sigil {
+  width: 1.15em;
+  height: 1.15em;
 }
 .seal {
   display: grid;

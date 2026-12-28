@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { badgeIcon, classicIcon, icon, traitIcon } from './icons.ts'
+import { face } from './pieces.ts'
 import { directory, talentLabels, type TalentMark } from './faces.ts'
 
 test('story traits, classic marks and plain or framed talents use different illustrations', () => {
@@ -29,4 +30,16 @@ test('each biography includes both states of the disclosure control', () => {
     assert.ok(summary.includes(icon('Expand')))
     assert.ok(summary.includes(icon('Collapse')))
   }
+})
+
+test('classic cards keep both printed traits and distinguish a run reward', () => {
+  const card = { id: 0, color: 'Blue', emblem: 'Star', value: 5, power: null } as const
+  const art = face(card)
+  assert.ok(art.includes(classicIcon('Blue')))
+  assert.ok(art.includes(classicIcon('Star')))
+  assert.match(art, /Blue Star/)
+  assert.ok(!art.includes(icon('Reward')))
+  const earned = face({ ...card, power: 'Margin', extra: ['Coupon'] })
+  assert.ok(earned.includes(icon('Reward')))
+  assert.match(earned, /aria-label="Run reward"/)
 })
