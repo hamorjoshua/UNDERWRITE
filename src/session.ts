@@ -1,14 +1,21 @@
 import { powers, rewards, transfers, trade, type Power, type Table, type Inscription } from './cards.ts'
+import { catalogue } from './catalogue.ts'
+import { generate, random, shuffle } from './stock.ts'
+import { plan } from './planner.ts'
 import { deals } from './deals.ts'
-import { initial, legal, outcome, play, type Move } from './game.ts'
+import { initial, legal, outcome, play, type State, type Move } from './game.ts'
 
-export type Mode = { kind: 'single'; index: number; enabled: Power[] } | { kind: 'run'; choices: number[] }
+// The old single and run formats stay readable as practice saves.
+export type Fresh = { kind: 'challenge' | 'journey'; rank: number; order: number[]; picks: number[] }
+export type Mode =
+  Fresh | { kind: 'single'; index: number; enabled: Power[] } | { kind: 'run'; choices: number[] }
 export interface Save {
   mode: Mode
   moves: Move[]
 }
 export const blank = (index = 0): Mode => ({ kind: 'single', index, enabled: [] })
-export const indexOf = (mode: Mode) => (mode.kind === 'single' ? mode.index : mode.choices.length)
+export const indexOf = (mode: Mode) =>
+  mode.kind === 'single' ? mode.index : mode.kind === 'run' ? mode.choices.length : mode.picks.length
 export const optionsAfter = (choices: number[]): Inscription[][] => {
   if (!choices.length) return rewards.map((r) => [r])
   if (choices.length !== 1) return []
@@ -16,7 +23,75 @@ export const optionsAfter = (choices: number[]): Inscription[][] => {
     reward = rewards[first]!
   return [[reward], [[transfers[first]!, reward[1]]], trade]
 }
+
+export function fresh(m: Mode): m is Fresh {
+  return m.kind === 'challenge' || m.kind === 'journey'
+}
+export const rankOf = (m: Fresh) => Math.min(7, m.rank + m.picks.length * 2)
+export const challenge = (id: number, rank = 0): Fresh => ({
+  kind: 'challenge',
+  rank,
+  order: [id],
+  picks: [],
+})
+// A bag spans every available shuffle before the next cycle begins.
+export function drawOrder(bag: number[], size: number, roll: () => number, avoid: number[] = []) {
+  if (size > catalogue.length - new Set(avoid).size) throw Error('Not enough distinct shuffles')
+  const result: number[] = []
+  while (result.length < size) {
+    if (!bag.length)
+      bag.push(
+        ...shuffle(
+          catalogue.map((_, i) => i),
+          roll
+        )
+      )
+    const at = bag.findIndex((id) => !result.includes(id) && !avoid.includes(id))
+    if (at === -1) {
+      // Finish a cycle with a card reserved for the current run.
+      const end = bag.splice(0)
+      bag.push(
+        ...shuffle(
+          catalogue.map((_, i) => i).filter((i) => !end.includes(i)),
+          roll
+        ),
+        ...end
+      )
+      continue
+    }
+    result.push(bag.splice(at, 1)[0]!)
+  }
+  return result
+}
+
+const upgrades: Power[] = ['Coupon', 'Reissue', 'Accord', 'Guild', 'Margin', 'Shelter']
+export function offers(m: Fresh, stage = m.picks.length): Inscription[] {
+  const r = random((m.order[0]! + 1) * 12737 + (m.order[stage + 1]! + 13) * 131071)
+  const next = m.order.slice(stage + 1).map((id) => generate(catalogue[id]![0]!))
+  const prior = stage ? offers(m, 0)[m.picks[0]!]![0] : -1
+  const ids = shuffle(
+    Array.from({ length: 8 }, (_, i) => i).filter((i) => i !== prior),
+    r
+  )
+  // Never replace a printed ability or put a duplicate on its carrier.
+  const available = shuffle(upgrades, r)
+  return ids.slice(0, 3).map((id) => {
+    const k = available.findIndex((p) => next.every((t) => t.deck[id]!.power !== p))
+    return [id, available.splice(k, 1)[0]!]
+  })
+}
 export function tableFor(mode: Mode): Table {
+  if (fresh(mode)) {
+    const row = catalogue[mode.order[mode.picks.length]!]!
+    const t = generate(row[0]!)
+    t.target = row[2 + rankOf(mode)]!
+    mode.picks.forEach((pick, i) => {
+      const [id, power] = offers(mode, i)[pick]!
+      t.deck[id]!.extra = [power]
+    })
+    return t
+  }
+
   const deal = deals[indexOf(mode)]!
   const active = new Map<number, Power>()
   if (mode.kind === 'run' && mode.choices.length) {
@@ -45,7 +120,23 @@ export function replay(t: Table, moves: Move[]) {
   return history
 }
 // Some inscriptions bring victory forward. Truncate before any extra moves.
-export function guideFor(mode: Mode) {
+export function guideFor(mode: Mode): Move[] {
+  if (fresh(mode)) {
+    const row = catalogue[mode.order[mode.picks.length]!]!
+    // Reproduce the verified decisions on the unmodified shuffle. Bonus
+    // inscriptions cannot remove legal moves. Stop at an earlier victory.
+    const path = plan(generate(row[0]!), row[1]!).moves
+    const table = tableFor(mode)
+    let state = initial(table)
+    const result: Move[] = []
+    for (const m of path) {
+      if (outcome(table, state) !== 'playing') break
+      result.push(m)
+      state = play(table, state, m)
+    }
+    return result
+  }
+
   const t = tableFor(mode)
   const steps: Move[] = []
   let s = initial(t)
@@ -58,6 +149,22 @@ export function guideFor(mode: Mode) {
 }
 const choice = (x: unknown) => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x < 3
 function validMode(m: Mode) {
+  if (fresh(m)) {
+    const count = m.kind === 'journey' ? 3 : 1
+    return (
+      Number.isInteger(m.rank) &&
+      m.rank >= 0 &&
+      m.rank < 8 &&
+      Array.isArray(m.order) &&
+      m.order.length === count &&
+      new Set(m.order).size === count &&
+      m.order.every((i) => Number.isInteger(i) && i >= 0 && i < catalogue.length) &&
+      Array.isArray(m.picks) &&
+      m.picks.length < count &&
+      m.picks.every(choice)
+    )
+  }
+
   if (m.kind === 'run') return Array.isArray(m.choices) && m.choices.length <= 2 && m.choices.every(choice)
   if (m.kind !== 'single' || !Number.isInteger(m.index) || !deals[m.index]) return false
   return (
@@ -79,4 +186,17 @@ export function restore(raw: string | null): Save | null {
   } catch {
     return null
   }
+}
+
+// Draws, new risks and deeper previews commit a live decision. Practice is reversible.
+export function canUndo(t: Table, states: State[]) {
+  const before = states.at(-2),
+    after = states.at(-1)
+  if (!before || !after) return false
+  if (!t.live) return true
+  if (outcome(t, after) !== 'playing') return false
+  return (
+    (before.picks === after.picks || before.picks + 8 >= t.deck.length) &&
+    (before.auditsPaid === after.auditsPaid || before.auditsPaid + 2 >= t.audits.length)
+  )
 }

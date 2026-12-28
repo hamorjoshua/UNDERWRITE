@@ -1,17 +1,36 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { deals } from './deals.ts'
-import { powers, type Table } from './cards.ts'
+import { powers as registered, type Table } from './cards.ts'
 import { initial, play, legal, outcome, score, type State } from './game.ts'
-import { restore, tableFor, blank, guideFor, replay, type Mode } from './session.ts'
+import { catalogue } from './catalogue.ts'
+import { random } from './stock.ts'
+import {
+  type Fresh,
+  offers,
+  same,
+  drawOrder,
+  challenge,
+  restore,
+  tableFor,
+  blank,
+  guideFor,
+  replay,
+  type Mode,
+} from './session.ts'
 import { bonds, fits, bears } from './game.ts'
+const powers = registered.slice(0, 6)
 function conserve(t: Table, s: State) {
-  const ids = [...s.purse, ...s.market, ...s.defaults, ...s.sidelined, ...s.retired]
+  const ids = [...s.reserve, ...s.purse, ...s.market, ...s.defaults, ...s.sidelined, ...s.retired]
   for (const { ward, backer } of bonds(s)) {
     ids.push(ward)
     if (backer !== null) {
       ids.push(backer)
-      assert.ok(fits(t.deck[ward]!, t.deck[backer]!))
+      assert.ok(
+        s.emergency.includes(ward)
+          ? t.deck[backer]!.value > t.deck[ward]!.value
+          : fits(t.deck[ward]!, t.deck[backer]!)
+      )
       if (s.stage === 'statement' || s.stage === 'audit')
         assert.ok(!bears(t.deck[backer]!, t.audits[s.auditsPaid - Number(s.stage === 'statement')]!))
     }
@@ -109,4 +128,83 @@ test('seeded legal play conserves physical cards and terminates, even with inscr
     assert.notEqual(outcome(t, s), 'playing')
   }
   assert.ok(seen.size >= 8)
+})
+
+test('all 192 shuffles have printed winners at all eight ranks and every guide depends on card text', () => {
+  assert.equal(catalogue.length, 192)
+  const seen = new Set<string>()
+  for (const [id, row] of catalogue.entries()) {
+    const t = tableFor(challenge(id))
+    assert.ok(t.live && t.deck.every((c) => c.power))
+    seen.add(JSON.stringify(t.deck))
+    assert.equal(row.length, 10)
+    const targets = row.slice(2)
+    assert.ok(targets.every((v, i) => v > 0 && (!i || v > targets[i - 1]!)))
+    // Remove effects without changing any face, target or draw order. The guided
+    // line must become illegal or fall short even at the easiest target.
+    const plain = { ...t, deck: t.deck.map((c) => ({ ...c, power: null })) }
+    let state = initial(plain)
+    for (const m of guideFor(challenge(id, 7))) {
+      if (!legal(plain, state).some((x) => same(m, x))) break
+      state = play(plain, state, m)
+      assert.notEqual(outcome(plain, state), 'won')
+    }
+    for (let rank = 0; rank < 8; rank++) {
+      const mode = challenge(id, rank)
+      const table = tableFor(mode)
+      assert.equal(table.target, targets[rank])
+      const result = replay(table, guideFor(mode))
+      if (rank === 7) for (const s of result) conserve(table, s)
+      assert.equal(outcome(table, result.at(-1)!), 'won', 'Seed ' + row[0] + ', rank ' + (rank + 1))
+    }
+  }
+  assert.equal(seen.size, catalogue.length)
+})
+test('the bag deals without replacement and protects adjacent runs across a refill', () => {
+  const bag: number[] = [],
+    r = random(11112)
+  let order: number[] = []
+  const drawn = new Set<number>()
+  for (let stage = 0; stage < 65; stage++) {
+    const next = drawOrder(bag, 3, r, order)
+    assert.equal(new Set(next).size, 3)
+    assert.ok(next.every((id) => !order.includes(id)))
+    if (stage < 64) next.forEach((id) => drawn.add(id))
+    order = next
+  }
+  assert.equal(drawn.size, catalogue.length)
+})
+test('reward offers vary, stack without erasing print, and survive save and resume', () => {
+  const options = new Set<string>()
+  for (let i = 0; i < 4; i++) {
+    const start: Fresh = { kind: 'journey', rank: 4, order: [i, i + 29, i + 71], picks: [] }
+    options.add(JSON.stringify(offers(start)))
+    for (const a of [0, 1, 2])
+      for (const b of [0, 1, 2]) {
+        const two = { ...start, picks: [a] }
+        const [id, power] = offers(start)[a]!
+        const [second, bonus] = offers(two)[b]!
+        const mode = { ...start, picks: [a, b] }
+        const table = tableFor(mode)
+        assert.equal(tableFor(two).target, catalogue[start.order[1]!]![8])
+        assert.equal(table.target, catalogue[start.order[2]!]![9])
+        assert.notEqual(id, second)
+        for (const [serial, added] of [
+          [id, power],
+          [second, bonus],
+        ] as const) {
+          assert.ok(table.deck[serial]!.power)
+          assert.notEqual(table.deck[serial]!.power, added)
+          assert.deepEqual(table.deck[serial]!.extra, [added])
+        }
+        const save = { mode, moves: guideFor(mode) }
+        assert.equal(outcome(table, replay(table, save.moves).at(-1)!), 'won')
+        assert.deepEqual(restore(JSON.stringify(save)), save)
+      }
+  }
+  assert.equal(options.size, 4)
+  const mode = { kind: 'journey', rank: 0, order: [0, 1, 2], picks: [] }
+  for (const update of [{ order: [0, 1, 1] }, { picks: [0, 3] }, { rank: 8 }, { order: [0, -1, 2] }]) {
+    assert.equal(restore(JSON.stringify({ mode: { ...mode, ...update }, moves: [] })), null)
+  }
 })

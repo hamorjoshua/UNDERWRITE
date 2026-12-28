@@ -1,10 +1,22 @@
-import { bears, bonds, type State, type Move } from './game.ts'
+import { bears, bonds, quote, type State, type Move } from './game.ts'
 import type { Table } from './cards.ts'
-import { full, two, stamp, flex, section, intro, hint, tag, face, tiny, type Menu } from './pieces.ts'
-
+import {
+  choose,
+  commit,
+  full,
+  two,
+  stamp,
+  zone,
+  hint,
+  tag,
+  row,
+  face,
+  wording,
+  type Scene,
+} from './pieces.ts'
 export const title = 'Underwrite'
 export const units = 'Payout'
-export const help = [
+const classic = [
   'Reach the payout target by the fourth audit. A ward pays its printed value at each audit where it has cover. Previous payouts are safe.',
   'Take one market card per pick. The market refills while the source lasts. Pledge a ward under a higher guarantor with a common color or emblem, or close the pick. One card can only hold one job at a time.',
   'Once before securing, you may release a pair, sending the ward to default. Or redeem a default with a free card worth at least as much. That payment replaces it in default.',
@@ -24,6 +36,10 @@ export function ending(t: Table, s: State) {
 export function explain(t: Table, _s: State, m: Move): string {
   const card = (id: number) => full(t.deck[id]!)
   switch (m[0]) {
+    case 'reserve':
+      return 'Reserve ' + card(m[1]) + ' until the audit'
+    case 'settle':
+      return 'Settle ' + card(m[1]) + ' for ' + t.deck[m[1]]!.value + ' and free its backer'
     case 'buy':
       return 'Acquire ' + card(m[1])
     case 'pass':
@@ -42,164 +58,203 @@ export function explain(t: Table, _s: State, m: Move): string {
       return (m[0] === 'redeem' ? 'Pay ' : 'Retire ') + card(m[2]) + ' for ' + card(m[1])
   }
 }
-function statement(t: Table, s: State) {
-  const total = s.statement.reduce((sum, r) => sum + r.payment, 0)
-  return section(
-    'Audit ' + s.auditsPaid + ' · ' + t.audits[s.auditsPaid - 1],
-    s.statement.map((r) => flex(tiny(t.deck[r.ward]!), '<b>+' + r.payment + '</b>')).join('') ||
-      hint('No wards paid this time.'),
-    '+' + total + ' paid'
+export function rewardLabel(t: Table, id: number) {
+  return full(t.deck[id]!)
+}
+export function rules(t: Table) {
+  if (!t.live) return classic
+  return [
+    'Tap a market card to read it, then acquire it. Select a free card or existing guarantor to make it a ward. Tap a highlighted higher card of matching color or emblem to back it. Inscriptions change the terms.',
+    'Every third purchase brings an audit. Backers bearing the named trait are sidelined, including potential replacements. Covered wards still pay even if they bear the trait. The next two risks are public.',
+    'Moving either guarantor exposes its old ward. Tap a gap to repair that row, then choose a highlighted backer. A repaired pair is locked for this chain. A new chain starts at the audit.',
+    'Instead of a new pledge, commit a free card as a reserve. It can cover any lower ward during the audit unless barred. Emergency pairs return to the purse after payment. Each safe unused reserve earns 2 if a pledge survives.',
+    'Or settle a covered ward early for face value. It retires and its backer returns to the purse. Default pays nothing. To redeem a default, select it and offer an eligible replacement.',
+    'Once before the pledge, you may release a backer by defaulting its ward, redeem a default or use Salvage. Collect the target by the fourth audit.',
+  ]
+}
+function cost(t: Table, s: State, id: number) {
+  const c = t.deck[id]!,
+    left = 4 - s.auditsPaid
+  return (
+    'Default loses the ward until redemption. Forfeit up to ' +
+    c.value * left +
+    ' in base payments (' +
+    c.value +
+    ' × ' +
+    left +
+    ').'
   )
 }
-export function board(t: Table, s: State) {
-  const list = (ids: number[]) =>
-    '<div class="inventory">' + ids.map((i) => '<div>' + tiny(t.deck[i]!) + '</div>').join('') + '</div>'
+export function scene(t: Table, s: State, moves: Move[], selection: string): Scene {
+  const risk = t.audits[s.auditsPaid],
+    later = t.audits[s.auditsPaid + 1]
   const rows = bonds(s),
-    risk = t.audits[s.auditsPaid]
-  const known = (name: string, ids: number[]) =>
-    ids.length ? section(name, list(ids), String(ids.length)) : ''
-  const pledges = rows
-    .map(
-      ({ ward, backer }) =>
-        '<div class="pledge">' +
-        flex(
-          '<div>' + (backer === null ? '<b class="danger">Exposed</b>' : tiny(t.deck[backer]!)) + '</div>',
-          '→',
-          '<div>' + tiny(t.deck[ward]!) + '</div>'
-        ) +
-        (s.locked.includes(ward)
-          ? hint('Protected this chain')
-          : risk && backer !== null && bears(t.deck[backer]!, risk)
-            ? hint('Backer sits out the ' + risk + ' audit')
-            : '') +
-        '</div>'
-    )
-    .join('')
-  return (
-    section('Purse', s.purse.length ? list(s.purse) : hint('No free cards.'), s.purse.length + ' free') +
-    section('Pledges', pledges || hint('Put a ward in the vault to collect at the audit.'), 'Backer → Ward') +
-    known('Sidelined guarantors', s.sidelined) +
-    known('Default', s.defaults) +
-    (s.stage === 'market' ? '' : known('Market', s.market)) +
-    known('Retired', s.retired)
-  )
-}
-export function context(t: Table, s: State) {
-  if (s.stage === 'statement') return statement(t, s)
-  const risk = t.audits[s.auditsPaid]!,
-    next = t.audits[s.auditsPaid + 1]
-  return (
-    '<div class="forecast">' +
-    flex(
-      tag('Audit ' + (s.auditsPaid + 1) + ' · Pick ' + (s.auditsPaid + 1) * 3),
-      stamp(risk),
-      hint(next ? 'Then ' + next : 'Final')
-    ) +
-    '</div>'
-  )
-}
-export function controls(t: Table, s: State, menu: Menu, narrowed: boolean) {
-  const card = (id: number) => tiny(t.deck[id]!)
-  const source = (id: number) => {
-    const bound = bonds(s).find((row) => row.backer === id)
-    return bound ? hint('Exposes ' + full(t.deck[bound.ward]!)) : hint('Free in purse')
+    gaps = rows.filter((r) => r.backer === null)
+  const ended = !moves.length
+  const selected = selection === 'clear' ? -1 : selection ? Number(selection.slice(1)) : undefined
+  const id = selected ?? (gaps.length === 1 ? gaps[0]!.ward : undefined)
+  const chosen = id === undefined ? undefined : t.deck[id]
+  const find = (op: Move[0], a = id, b?: number) =>
+    moves.find((m) => m[0] === op && m[1] === a && (b === undefined || m[2] === b))
+  const source = (i: number) => rows.find((r) => r.backer === i)
+  function card(i: number) {
+    const c = t.deck[i]!
+    const cover = find('cover', id, i) ?? find('secure', id, i)
+    const swap = find(selection.startsWith('s') ? 'salvage' : 'redeem', id, i)
+    const link = id === undefined ? undefined : (cover ?? swap)
+    const warning =
+      source(i) && cover
+        ? '<span class="tiny-cost">Exposes ' + t.deck[source(i)!.ward]!.value + '</span>'
+        : ''
+    const skin = 'card-button ' + (id === i ? 'selected-card' : '')
+    if (!link) return choose(id === i && selection ? 'clear' : 'c' + i, face(c), skin)
+    const preview = cover
+      ? '<span class="tiny-cost">' +
+        (risk && s.stage !== 'audit' && bears(c, risk) ? 'At risk' : 'Back ' + t.deck[id!]!.value) +
+        '</span>'
+      : '<span class="tiny-cost">Pay</span>'
+    return commit(moves, link, face(c) + preview + warning, skin + ' eligible')
   }
-  if (narrowed) {
-    const items = menu.choices,
-      op = items[0]![0]
-    const header =
-      op === 'secure' || op === 'cover'
-        ? 'Choose a guarantor'
-        : op === 'release'
-          ? 'Release a backer'
-          : op === 'salvage'
-            ? 'Retire to recover'
-            : 'Redeem a default'
-    if (op === 'secure' || op === 'cover') {
-      const ward = items[0]![1]!
-      return (
-        intro(header, 'Cover ' + full(t.deck[ward]!) + ' with one of these cards.') +
-        '<div class="choices">' +
-        items.map((m) => menu.move(m, card(m[2]!) + source(m[2]!))).join('') +
-        '</div>'
-      )
-    }
-    const branch = menu.branch(items, 'Which ward?', (m) => m[1]!, card)
-    return (
-      intro(header, 'This uses your adjustment for this pick.') +
-      (branch || items.map((m) => menu.move(m, explain(t, s, m))).join(''))
-    )
-  }
-  switch (s.stage) {
-    case 'market':
-      return (
-        intro('Choose a market card', 'Higher cards can back lower ones of the same color or emblem.') +
-        '<div class="market">' +
-        menu.choices.map((m) => menu.move(m, face(t.deck[m[1]!]!), 'paper-card')).join('') +
-        '</div>'
-      )
-    case 'statement':
-      return (
-        intro('Statement paid', 'Covered wards stay in place. Sidelined cards return to your purse.') +
-        menu.move(menu.choices[0]!, 'Next pick', 'primary')
-      )
-    case 'pledge': {
-      const pairs = menu.list('secure')
-      const wards = [...new Set(pairs.map((m) => m[1]!))]
-      const adjust =
-        menu.group(menu.list('release'), 'Release') +
-        menu.group(menu.list('redeem'), 'Redeem') +
-        menu.group(menu.list('salvage'), 'Salvage')
-      return (
-        intro(
-          'Choose a ward',
-          wards.length
-            ? 'This card will earn its value if it keeps its cover.'
-            : 'No legal pair is available. Close this pick or adjust if possible.'
-        ) +
-        '<div class="choices">' +
-        wards
-          .map((id) =>
-            menu.group(
-              pairs.filter((m) => m[1] === id),
-              card(id) + source(id),
-              'choice'
-            )
-          )
-          .join('') +
-        '</div>' +
-        (adjust ? tag('Or adjust once') + '<div class="choices">' + adjust + '</div>' : '') +
-        menu.move(
-          menu.list('pass')[0]!,
-          s.picks % 3 === 0 ? 'Pass and start audit' : 'Pass this pick',
-          'secondary'
+  const sheet = (name: string, ids: number[], css = '') =>
+    ids.length
+      ? zone(
+          name,
+          '<div class="rack ' + css + '">' + ids.map(card).join('') + '</div>',
+          hint(String(ids.length))
         )
-      )
-    }
-    default:
-      return (
-        intro(
-          s.stage === 'audit' ? 'Audit in progress' : 'Repair the chain',
-          s.stage === 'audit'
-            ? t.audits[s.auditsPaid] + ' cards cannot back any wards this audit.'
-            : 'Choose a new backer or send an exposed ward to default.'
+      : ''
+  const riskStrip = risk
+    ? '<div class="risk-strip">' +
+      tag('Audit ' + (s.auditsPaid + 1) + ' · Pick ' + (s.auditsPaid * 3 + 3)) +
+      stamp(risk) +
+      hint(later ? 'Then ' + later : 'Last audit') +
+      '</div>'
+    : ''
+  const paid =
+    s.stage === 'statement'
+      ? '<div class="statement">' +
+        row(
+          tag('Statement ' + s.auditsPaid + ' · ' + t.audits[s.auditsPaid - 1]),
+          '<b>+' + (s.premium + s.statement.reduce((n, r) => n + r.payment, 0)) + '</b>'
         ) +
-        menu
-          .list('default')
-          .map((m) => {
-            const id = m[1]!,
-              covers = menu.list('cover').filter((q) => q[1] === id)
-            return (
-              '<div class="exposure">' +
-              card(id) +
-              flex(
-                menu.group(covers, 'Cover · ' + covers.length, 'primary') || hint('No cover'),
-                menu.move(m, 'Default', 'soft')
-              ) +
-              '</div>'
-            )
-          })
-          .join('')
-      )
+        s.statement.map((p) => row(full(t.deck[p.ward]!), '<strong>+' + p.payment + '</strong>')).join('') +
+        (s.premium ? row('Unused reserves', '+' + s.premium) : '') +
+        '</div>'
+      : ''
+  const ledger = zone(
+    'Book of guarantees',
+    rows
+      .map(({ ward, backer }) => {
+        const vulnerable = backer !== null && risk && bears(t.deck[backer]!, risk)
+        const payment =
+          backer === null
+            ? 0
+            : risk
+              ? quote(t, s, ward, backer)
+              : (s.statement.find((p) => p.ward === ward)?.payment ?? 0)
+        return (
+          '<div class="bond ' +
+          (vulnerable ? 'vulnerable' : '') +
+          '">' +
+          (backer === null ? choose('c' + ward, 'Repair<br>' + t.deck[ward]!.value, 'gap') : card(backer)) +
+          '<div class="link">' +
+          tag(
+            backer === null
+              ? 'Exposed'
+              : vulnerable
+                ? 'Sits out'
+                : s.locked.includes(ward)
+                  ? 'Locked'
+                  : 'Backs'
+          ) +
+          '<i></i><strong>' +
+          (backer === null ? '—' : '+' + payment) +
+          '</strong></div>' +
+          card(ward) +
+          '</div>'
+        )
+      })
+      .join('') || hint('Put a ward under cover to collect.'),
+    hint('Backer → Ward')
+  )
+  const free = sheet('Free in the purse', s.purse)
+  const market = sheet('Market', s.market, 'market')
+  const pending = sheet('Reserved', s.reserve) + sheet('Sidelined', s.sidelined)
+  const files = sheet('In default', s.defaults) + sheet('Retired', s.retired)
+  const message = {
+    market: 'Choose a card to acquire',
+    pledge: 'Choose a ward, reserve or settlement',
+    audit: 'Repair the audit gaps',
+    repair: 'Cover the exposed wards',
+    statement: 'Payments collected',
+  }[s.stage]
+  const prompt = '<div class="ledger-title">' + tag('Mutual assurance') + '<h2>' + message + '</h2></div>'
+  const body =
+    riskStrip +
+    paid +
+    (ended ? '' : prompt) +
+    '<div class="book-layout"><div>' +
+    (s.stage === 'market' ? market : '') +
+    free +
+    pending +
+    '</div><div>' +
+    ledger +
+    files +
+    (s.stage !== 'market' ? market : '') +
+    '</div></div>'
+  let dock = ''
+  const action = (op: Move[0], text: string, cls = 'primary') => {
+    const move = find(op)
+    return move ? commit(moves, move, text, cls) : ''
   }
+  if (chosen && id !== undefined) {
+    const c = chosen
+    const can = moves.filter((m) => (m[0] === 'secure' || m[0] === 'cover') && m[1] === id)
+    const buy = action('buy', 'Acquire ' + c.value)
+    const fallback = action(
+      'reserve',
+      'Reserve' + (risk && bears(c, risk) ? ' · barred' : ' for audit'),
+      'soft'
+    )
+    const settle = action('settle', 'Settle now +' + c.value)
+    const release = action('release', 'Default and free backer', 'warn')
+    const loss = action('default', 'Default · forfeit payouts', 'warn')
+    const salvage = find('salvage', id) ? choose('s' + id, 'Use Salvage', 'soft') : ''
+    const eligible = can.length
+      ? 'Tap a highlighted backer for ' +
+        full(c) +
+        '. ' +
+        (source(id) ? 'Exposes ' + full(t.deck[source(id)!.ward]!) + '.' : '')
+      : ''
+    const reminder = s.defaults.includes(id)
+      ? selection.startsWith('s')
+        ? 'Retire a highlighted card.'
+        : find('redeem', id)
+          ? 'Tap a highlighted card to swap it into default.'
+          : 'No ordinary redemption available.'
+      : eligible
+    dock =
+      row('<b>' + full(c) + '</b>', choose('clear', 'Clear', 'link-btn')) +
+      hint(wording(c)) +
+      (reminder ? '<p>' + reminder + '</p>' : '') +
+      (loss || release ? '<p class="loss">' + cost(t, s, id) + '</p>' : '') +
+      (settle ? hint('Settle to retire the ward and free its backer.') : '') +
+      '<div class="options ' +
+      (release && settle ? 'terms' : '') +
+      '">' +
+      buy +
+      fallback +
+      settle +
+      release +
+      loss +
+      salvage +
+      '</div>'
+  }
+  const pass = moves.find((m) => m[0] === 'pass')
+  if (pass && !dock) dock = commit(moves, pass, 'Pass this pick', 'soft')
+  if (!dock && gaps.length) dock = hint('Tap a gap in the book to review its options.')
+  if (!dock && s.stage === 'pledge')
+    dock = hint('Tap a card. A higher backer must match its color or emblem unless its text allows more.')
+  if (s.stage === 'statement' && !ended) dock = commit(moves, moves[0]!, 'Next acquisition')
+  return { body, dock }
 }
