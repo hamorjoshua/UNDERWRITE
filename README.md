@@ -10,6 +10,10 @@ Recruit thieves at a crowded fair and collect the target in crowns by the fourth
 
 ## Play
 
+**Preview a recruit.** Tap a portrait at the fair to see jobs with the crew you already have. Solid gold outlines mark partners and dashed ones mark understudies. Only **Recruit** takes the thief. Tap the bell forecast to see who can earn, what is at risk and which bonuses depend on the decoy. The potential total values threatened pairs before repairs. A change of decoy can change that total.
+
+Portrait marks show ready actions, passive effects, scoring bonuses, effects awaiting a trigger and spent actions. Tap a portrait for the full text or open **Rules** for the key.
+
 Open **Deals** to set a rank or meet all 32 characters. Each has a fixed portrait, name, pair of traits, value and talent. Each deal uses 16 of them. The game draws from 192 tested orders without replacement. Each has eight increasing targets. **Guide** uses a separate example until a deal ends. Undo stops at new information and the end of a live deal.
 
 **New run** draws three orders. Each win offers three ribbons. Choose one to add a talent to the same position for the rest of the run, alongside the character’s own print. The rank rises by two per stage, up to 8.

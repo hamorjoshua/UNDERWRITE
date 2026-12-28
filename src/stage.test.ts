@@ -4,6 +4,7 @@ import { initial, legal, play, type Move } from './game.ts'
 import { icon, traitIcon } from './icons.ts'
 import { orders, printed } from './print.ts'
 import { explain, scene } from './stage.ts'
+import { bellChange, forecast, recruitment, talentMarks } from './forecast.ts'
 
 function position(index: number, steps: number) {
   const t = printed(index, 7)
@@ -75,4 +76,66 @@ test('repairs highlight legal cover for the focused gap and the last bell ends a
   assert.match(dock!, /1 bell at stake/)
   const end = position(0, orders[0]!.guide.length).view()
   assert.doesNotMatch(end.body, /class="warnings"|class="risk"|>Take<|watched/)
+})
+
+test('recruit previews show both roles, bookings and exposed workers without committing or revealing the refill', () => {
+  const { t, s, view } = position(0, 0)
+  const before = structuredClone(s)
+  const orso = view('c4')
+  assert.deepEqual(matches(orso.body), [0, 1, 2])
+  assert.match(orso.dock!, /Decoy for Sable[\s\S]*4 base \+ 5 bonus[\s\S]*9 at risk/)
+  assert.match(orso.dock!, /Worker with The Red Widow/)
+  assert.equal(orso.dock!.match(/data-action="move"/g)?.length, 1)
+  const swapped = { ...t, deck: [...t.deck.slice(0, 8), ...t.deck.slice(8).reverse()] }
+  assert.deepEqual(scene(swapped, s, legal(swapped, s), 'c4'), orso)
+  assert.deepEqual(s, before)
+  const next = position(0, 2).view('c5')
+  assert.match(next.body, /data-key="c1" class="portrait-btn match substitute"/)
+  assert.match(next.dock!, /Understudy for Sable[\s\S]*Covered 9 \(\+9\)/)
+  assert.match(position(0, 20).view('c15').dock!, /exposes Old Nettles[\s\S]*Covered 28 \(\+2\)/)
+})
+
+test('all top guides preview exactly the available jobs, with totals based on the actual paying decoy', () => {
+  for (const [index, order] of orders.entries()) {
+    const t = printed(index, 7)
+    let s = initial(t)
+    for (const m of order.guide) {
+      const next = play(t, s, m)
+      if (m[0] === 'buy') {
+        const options = recruitment(t, s, m)
+        assert.deepEqual(options.moves, legal(t, next).filter((job) =>
+          (job[0] === 'secure' || job[0] === 'standby') && (job[1] === m[1] || job[2] === m[1])
+        ))
+      }
+      if (next.auditsPaid > s.auditsPaid) {
+        const change = bellChange(t, s, m, forecast(t, s))
+        const bounty = m[0] === 'settle' ? t.deck[m[1]]!.value : 0
+        assert.equal(change.split(' (')[0], 'Bell pays ' + (next.payout - s.payout - bounty))
+      }
+      s = next
+    }
+  }
+})
+
+test('forecast separates covered, threatened and potential crowns, including understudies and repair chains', () => {
+  const { t, s, view } = position(0, 5)
+  const bill = forecast(t, s)
+  assert.deepEqual([bill.covered, bill.risk, bill.potential], [4, 9, 13])
+  assert.match(view('forecast').dock!, /4 base \+ 5 bonus[\s\S]*At risk · 9/)
+  assert.match(view('c1').dock!, /Book Penny Posy[\s\S]*Bell pays 8 \(\+4\)/)
+  const after = position(0, 6)
+  assert.equal(forecast(t, after.s).covered, 15)
+  assert.match(after.view().body, /Bell 1 takings/)
+  assert.match(after.view().body, /Bell 2/)
+  const repair = position(0, 27)
+  assert.match(repair.view().dock!, /Covered 29 \(\+3\) · 6 at risk/)
+  assert.doesNotMatch(position(0, orders[0]!.guide.length).view().body, /class="forecast/)
+})
+
+test('a ribbon keeps its own mark even after a once-only action is spent', () => {
+  const { t, s } = position(0, 1)
+  const c = { ...t.deck[0]!, power: 'Reissue' as const, extra: ['Margin' as const] }
+  assert.deepEqual(talentMarks(c, s, []), ['Timed', 'Bonus'])
+  assert.deepEqual(talentMarks(c, s, [['reissue', 0]]), ['Ready', 'Bonus'])
+  assert.deepEqual(talentMarks(c, { ...s, reissued: [0] }, []), ['Spent', 'Bonus'])
 })
