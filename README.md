@@ -10,15 +10,17 @@ Recruit thieves at a crowded fair and collect the target in crowns by the fourth
 
 ## Play
 
+Tap **Tips** for a walkthrough of your own board. Use **Next** and **Back** or play a move at any time. New tips appear as you encounter new situations. **Skip tips** turns them off. Tap **Tips** to revisit the current position or open **Rules** to turn automatic tips back on or restart them. Players with a game already underway can opt in there. Tip preferences are separate from your moves and saves.
+
 **Preview a recruit.** Tap a portrait at the fair to see jobs with the crew you already have. Solid gold outlines mark partners and dashed ones mark understudies. Only **Recruit** takes the thief. Tap the bell forecast to see who can earn, what is at risk and which bonuses depend on the decoy. The potential total values threatened pairs before repairs. A change of decoy can change that total.
 
 Portrait marks show ready actions, passive effects, scoring bonuses, effects awaiting a trigger and spent actions. Tap a portrait for the full text or open **Rules** for the key.
 
-Open **Deals** to set a rank or meet all 32 characters. Each has a fixed portrait, name, pair of traits, value and talent. Each deal uses 16 of them. The game draws from 192 tested orders without replacement. Each has eight increasing targets. **Guide** uses a separate example until a deal ends. Undo stops at new information and the end of a live deal.
+Open **Deals** to set a rank or meet all 32 characters. Each has a fixed portrait, name, pair of traits, value and talent. Each deal uses 16 of them. The game draws from 192 tested orders without replacement. Each has eight increasing targets. Undo stops at new information and the end of a live deal.
 
 **New run** draws three orders. Each win offers three ribbons. Choose one to add a talent to the same position for the rest of the run, alongside the character’s own print. The rank rises by two per stage, up to 8.
 
-**Practice** retains the original eight puzzles, optional inscriptions and full undo. Ranked games already in progress keep their previous cards, rewards, rules and guides. Choose a new deal or run to play the new cast.
+**Practice** retains the original eight puzzles, optional inscriptions and full undo. Classic studies and saved decks from earlier editions keep their original guides. Choose a new deal or run to play the new cast.
 
 See the [design notes](DESIGN.md) for the release criteria and earlier experiments.
 
@@ -43,6 +45,7 @@ Anything merged into `main` is tested, built and published at <https://hamorjosh
 
 - `src/cast.json` holds the named cards, traits, talents and eight lists. `src/orders.json` stores the orders, targets and top guides. Each order is a list of print keys. Preserve the order indices for saved games.
 - `src/print.ts` assigns each print a local position. `src/session.ts` manages the bag, ranks, rewards and restore checks. `src/cards.ts` and `src/game.ts` still define the same rules.
+- `src/tips.ts` chooses examples from visible cards and legal moves. `src/tour.ts` places the tips and tracks which ones have appeared.
 - `src/main.ts` handles the shell. `src/stage.ts`, `src/faces.ts` and `src/world.css` draw the board using images in `public/art/`. `src/motion.ts` follows a face when it changes places.
 - `src/stock.ts`, `src/view.ts`, past catalogues and guide policies remain for earlier saves, practice and comparisons. Never regenerate an existing set in place.
 - The [shared frame](src/frame/README.md) handles installation, updates, safe areas and offline assets. The game keeps its own saves under `underwrite:v1:` on the shared origin.
