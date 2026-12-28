@@ -8,6 +8,9 @@ import { directory, legend } from './faces.ts'
 import * as stage from './stage.ts'
 import * as archive from './view.ts'
 import './world.css'
+import './tour.css'
+import { boardTips } from './tips.ts'
+import { createTour, progress } from './tour.ts'
 import { legal, outcome, play, score, type Move } from './game.ts'
 import {
   canUndo,
@@ -104,6 +107,12 @@ let practice = 0
 let enabled: Power[] = []
 let demo: { mode: Mode; moves: Move[]; step: number; scroll: number } | null = null
 const current = () => states.at(-1)!
+const returning = Object.values(slots).some(save => save && save.moves.length > 0)
+const tour = createTour(app, icon('Crown'), progress(read('tips'), returning), data => write('tips', data))
+function explainBoard(requested = false) {
+  if (!table.set || demo || dialog.open || (!requested && tour.off)) return
+  tour.start(boardTips(table, current(), legal(table, current()), selection), requested)
+}
 function persist() {
   slots[game.mode.kind] = game
   write(game.mode.kind, JSON.stringify(game))
@@ -180,8 +189,8 @@ function toolbar() {
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true">' +
           path +
           '</svg>' +
-          name,
-        action,
+          (action === 'guide' && table.set ? 'Tips' : name),
+        action === 'guide' && table.set ? 'tips' : action,
         '',
         'tool',
         action === 'undo' && !canUndo(table, states)
@@ -242,6 +251,7 @@ function fitBoard() {
 new ResizeObserver(fitBoard).observe(main)
 
 function drawBoard(reason: 'deal' | 'new' | 'play' | 'select' | 'guide') {
+  tour.close()
   settle()
   const reset = reason === 'new' || reason === 'deal'
   const before = reason === 'play' || reason === 'guide' ? capture() : new Map()
@@ -336,8 +346,10 @@ function drawBoard(reason: 'deal' | 'new' | 'play' | 'select' | 'guide') {
     live.textContent = last + ' · ' + points + ' of ' + t.target
   }
   if (before.size || reason === 'deal') animate(main, before)
+  if (reason !== 'select' || selection) explainBoard()
 }
 function show(heading: string, body: string, preserve = false) {
+  tour.close()
   const top = preserve ? dialog.scrollTop : 0
   const focused = preserve ? document.activeElement?.closest('button') : null
   dialog.innerHTML =
@@ -474,7 +486,9 @@ function reward() {
         .join('')
   )
 }
-function guide() {
+// Classic studies and saved decks from earlier editions use their own rules.
+function archiveGuide() {
+  if (table.set) return
   // A working position must never give away its own future through the guide.
   const m = game.mode
   const activeIds = Object.values(slots).flatMap((s) => (s && fresh(s.mode) ? s.mode.order : []))
@@ -517,12 +531,17 @@ function select(button: HTMLButtonElement) {
     case 'rules':
       show(
         'How to play',
-        '<ol>' +
+        (table.set
+          ? '<p>Tap Tips for a walkthrough of your board. Automatic tips appear once as you play. Restart tips to see them again without changing your deal.</p>' +
+            btn(tour.off ? 'Automatic tips · Off' : 'Automatic tips · On', 'tips-toggle') +
+            btn('Restart tips', 'tips-reset')
+          : '') +
+          '<ol>' +
           presentation(table)
             .rules(table)
             .map((r) => '<li>' + r + '</li>')
             .join('') +
-          '</ol><p>In live play the guide uses another shuffle until the deal ends. Undo stops at a reveal or the end of a deal. Practice has unrestricted undo and its own guides.</p>' +
+          '</ol><p>Undo stops at a reveal or the end of a live deal. Practice has unrestricted undo and its own guides.</p>' +
           (table.set ? btn('Meet the cast · ' + cast.length, 'cast') : '') +
           '<h3>Abilities</h3>' +
           (table.set ? legend() : '') +
@@ -602,8 +621,29 @@ function select(button: HTMLButtonElement) {
       }
       break
     }
+    case 'tips':
+      explainBoard(true)
+      break
+    case 'tip-stop':
+      tour.stop()
+      break
+    case 'tip-back':
+      tour.back()
+      break
+    case 'tip-next':
+      tour.next()
+      break
+    case 'tips-toggle':
+      tour.toggle()
+      button.textContent = tour.off ? 'Automatic tips · Off' : 'Automatic tips · On'
+      break
+    case 'tips-reset':
+      tour.reset()
+      dialog.close()
+      explainBoard(true)
+      break
     case 'guide':
-      guide()
+      archiveGuide()
       break
     case 'step':
     case 'prev':
@@ -636,7 +676,8 @@ document.addEventListener('click', (event) => {
 })
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || dialog.open) return
-  if (demo) resume()
+  if (tour.open) tour.close(true)
+  else if (demo) resume()
   else if (selection) {
     selection = ''
     drawBoard('select')
