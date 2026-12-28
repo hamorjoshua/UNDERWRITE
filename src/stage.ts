@@ -1,10 +1,12 @@
 import type { Table } from './cards.ts'
 import { bears, bonds, quote, reserveQuote, type State, type Move } from './game.ts'
 import { image, face, detail, nameOf, wording } from './faces.ts'
+import { icon, traitIcon } from './icons.ts'
 import { trait, person } from './print.ts'
 import { choose, commit, tag, hint, row, zone, type Scene } from './pieces.ts'
 
 export const units = 'Crowns'
+const crowns = (amount: number) => amount + (amount === 1 ? ' crown' : ' crowns')
 export const turn = (s: State) =>
   `Pick ${s.picks + Number(s.stage === 'market')}/12 · Bell ${Math.min(4, s.auditsPaid + Number(s.stage !== 'statement'))}/4`
 export const rewardLabel = (t: Table, id: number) => `Position ${id + 1} · ${nameOf(t.deck[id]!)}`
@@ -28,16 +30,18 @@ export function explain(t: Table, s: State, m: Move): string {
       return 'Recruit ' + n(m[1])
     case 'standby':
       return `Book ${n(m[2])} for ${n(m[1])} · ${reserveQuote(t, s, m[1], m[2])} at the bell`
-    case 'cover':
     case 'secure':
+      return `${n(m[2])} paired with ${n(m[1])}`
+    case 'cover':
+      return `${n(m[2])} now covers ${n(m[1])}`
     case 'bridge':
-      return `${n(m[2])} covers ${n(m[1])}${m[0] === 'bridge' ? ' for one bell' : ''}`
+      return `${n(m[2])} covers ${n(m[1])} for one bell`
     case 'default':
       return `${n(m[1])} goes to jail · no more income until freed`
     case 'release':
       return `Send ${n(m[1])} to jail for 0 · free ${n(s.bonds[m[1]]!)}`
     case 'settle':
-      return `Turn in ${n(m[1])} forever for ${t.deck[m[1]]!.value} crowns`
+      return `Turn in ${n(m[1])} forever for ${crowns(t.deck[m[1]]!.value)}`
     case 'reissue':
       return n(m[1]) + ' slips the lock'
     case 'redeem':
@@ -57,19 +61,42 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
   const card = (id: number) => t.deck[id]!,
     n = (id: number) => nameOf(card(id))
   const selected = selection.startsWith('c') ? Number(selection.slice(1)) : -1
-  const portrait = (id: number, style = 'tile') =>
-    choose(
-      selected === id ? '' : 'c' + id,
-      face(card(id), style),
-      'portrait-btn' + (selected === id ? ' focused' : '')
-    )
-  const rack = (ids: number[]) =>
-    '<div class="cast-rack">' + ids.map((id) => portrait(id)).join('') + '</div>'
-  const risk = t.audits[s.auditsPaid],
+  const risk = moves.length ? t.audits[s.auditsPaid] : undefined,
     later = t.audits[s.auditsPaid + 1]
   const threat = (id: number) => !!risk && bears(card(id), risk)
   const rows = bonds(s)
   const gaps = rows.filter((r) => r.backer === null).map((r) => r.ward)
+  const focus = gaps.includes(selected) ? selected : gaps[0]
+  // The repair drawer keeps its worker even while another card is being inspected.
+  const source = focus ?? selected
+  const partners = new Set<number>()
+  const substitutes = new Set<number>()
+  for (const [action, worker, decoy] of moves) {
+    if (action !== 'secure' && action !== 'cover' && action !== 'bridge' && action !== 'standby') continue
+    const matches = action === 'standby' ? substitutes : partners
+    if (worker === source) matches.add(decoy)
+    if (decoy === source) matches.add(worker)
+  }
+  const highlighted = [
+    partners.size && (focus !== undefined ? 'cover' : 'partners'),
+    substitutes.size && 'bookings',
+  ]
+    .filter(Boolean)
+    .join(' and ')
+  const matchHint = highlighted ? hint('Gold outlines show possible ' + highlighted + '.') : ''
+  function portrait(id: number, style = 'tile') {
+    const watched =
+      threat(id) && s.bonds[id] === undefined && !s.defaults.includes(id) && !s.retired.includes(id)
+    const watch = watched ? ' watched ' + (risk === card(id).color ? 'watch-coat' : 'watch-act') : ''
+    const match = partners.has(id) ? ' match' : substitutes.has(id) ? ' match substitute' : ''
+    return choose(
+      selected === id ? '' : 'c' + id,
+      face(card(id), style + watch),
+      'portrait-btn' + (selected === id ? ' focused' : '') + match,
+    )
+  }
+  const rack = (ids: number[]) =>
+    '<div class="cast-rack">' + ids.map((id) => portrait(id)).join('') + '</div>'
   const owner = (id: number) => rows.find((r) => r.backer === id)?.ward
   const alerts = (ids: number[]) => {
     const exposed = ids.flatMap((id) => (owner(id) === undefined ? [] : [n(owner(id)!)]))
@@ -79,7 +106,11 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
   const countdown =
     s.stage === 'audit' ? 'Now' : !remaining ? 'This pick' : remaining === 1 ? '1 pick' : remaining + ' picks'
   const warnings = risk
-    ? `<div class="warnings"><div>${tag('Watch bars')}<b>${trait(risk)} decoys</b></div><div>${tag('Next watch')}<b>${later ? trait(later) : 'Last bell'}</b></div><div>${tag('Until bell')}<b>${countdown}</b></div></div>`
+    ? `<div class="warnings">
+       <div><span>Watch bars</span><b>${traitIcon(risk)} ${trait(risk)} decoys</b></div>
+       <div><span>Next watch</span><b>${later ? traitIcon(later) + ' ' + trait(later) : 'Last bell'}</b></div>
+       <div><span>Until bell</span><b>${icon('Bell')}${countdown}</b></div>
+       </div>`
     : ''
   const stage = {
     market: 'Recruit a thief',
@@ -89,14 +120,16 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
     statement: 'The takings',
   }[s.stage]
   const direction = {
-    market: 'Choose a recruit, then put the crew to work.',
-    pledge: 'Tap a thief to pair up, book an understudy or take a bounty.',
-    repair: 'Cover each exposed worker or lose them to jail.',
-    audit: 'Warned decoys sit out. Cover exposed workers to get paid.',
-    statement: 'Each worker earned their take with the decoy shown.',
+    market: '',
+    pledge: 'Tap a thief to see available moves.',
+    repair: 'Cover exposed workers or let them go to jail.',
+    audit: 'Barred decoys sit out. Cover exposed workers to get paid.',
+    statement: 'Each payment shows the decoy who worked.',
   }[s.stage]
   const playbill =
-    moves.length === 0 ? '' : `<div class="bill-head"><h2>${stage}</h2>${hint(direction)}</div>`
+    moves.length === 0
+      ? ''
+      : `<div class="bill-head"><h2>${stage}</h2>${direction ? hint(direction) : ''}</div>`
   const offers =
     s.stage === 'market'
       ? '<div class="cast-rack">' +
@@ -113,28 +146,42 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
       const sub = s.insurance[ward]
       const danger = backer !== null && threat(backer)
       const actual = sub ?? backer
+      const trouble = backer === null || (danger && sub === undefined)
+      const base = card(ward).value
       const amount =
-        actual === null ? 0 : sub === undefined ? quote(t, s, ward, actual) : reserveQuote(t, s, ward, actual)
-      const bonus = amount - card(ward).value
-      const status =
-        backer === null
-          ? 'Exposed'
-          : sub !== undefined
+        actual === null || !risk
+          ? base
+          : sub === undefined
+            ? quote(t, s, ward, actual)
+            : reserveQuote(t, s, ward, actual)
+      const bonus = amount - base
+      let cord = tag('Paired')
+      let warning = ''
+      if (trouble) {
+        const label = backer === null ? 'Exposed' : 'Barred'
+        cord = `<span class="broken" aria-hidden="true">×</span><b>${label}</b>`
+        const mark = danger && risk ? traitIcon(risk) : icon('Crown')
+        const stake = bonus > 0 ? '+' + bonus + ' bonus' : crowns(base)
+        warning = `<div class="risk">${mark}<span>${n(ward)} needs cover. <b>${stake} at risk.</b></span></div>`
+      } else if (risk) {
+        const status =
+          sub !== undefined
             ? 'Booked'
-            : danger
-              ? 'Barred'
-              : s.emergency.includes(ward)
-                ? 'Once'
-                : s.returning[ward] !== undefined
-                  ? 'Stand-in'
-                  : s.locked.includes(ward)
-                    ? 'Locked'
-                    : 'Take'
-      return `<div class="act${(danger && sub === undefined) || backer === null ? ' trouble' : ''}">
+            : s.emergency.includes(ward)
+              ? 'Once'
+              : s.returning[ward] !== undefined
+                ? 'Stand-in'
+                : s.locked.includes(ward)
+                  ? 'Locked'
+                  : 'Take'
+        cord = tag(status) + '<b>' + amount + '</b>' + (bonus > 0 ? hint('+' + bonus + ' bonus') : '')
+      }
+      return `<div class="act${trouble ? ' trouble' : ''}">
    ${backer === null ? tag('No decoy') : portrait(backer, 'partner' + (danger ? ' barred' : ''))}
-   <div class="cord">${tag(status)}<b>${backer === null || (danger && sub === undefined) ? '?' : amount}</b>${bonus > 0 ? hint('+' + bonus + ' bonus') : ''}</div>
+   <div class="cord">${cord}</div>
    ${portrait(ward, 'partner')}
    ${sub === undefined ? '' : '<div class="booking">' + tag('Understudy') + portrait(sub, 'strip') + '</div>'}
+   ${warning}
    </div>`
     })
     .join('')
@@ -149,11 +196,11 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
               face(card(backer), 'strip', false),
               '<b>→</b>',
               face(card(ward), 'strip', false),
-              '<strong>+' + payment + '</strong>'
-            )
+              '<strong>+' + payment + '</strong>',
+            ),
           )
           .join('') +
-        tag('This bell · ' + s.statement.reduce((a, p) => a + p.payment, 0) + ' crowns') +
+        tag('This bell · ' + crowns(s.statement.reduce((a, p) => a + p.payment, 0))) +
         '</div>'
       : ''
   const free = others('Back room', s.purse)
@@ -167,9 +214,9 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
   const body =
     warnings +
     `<div class="fairground"><section>${playbill}${offers}${receipts}${pick}${free}</section><section>${bill}${rooms}${upcoming}</section></div>`
-  const loss = (id: number) => `${card(id).value} base × ${t.audits.length - s.auditsPaid} bells at stake`
+  const bells = t.audits.length - s.auditsPaid
+  const loss = (id: number) => `${card(id).value} base × ${bells} ${bells === 1 ? 'bell' : 'bells'} at stake`
   // Preserve the exposed worker in the fixed drawer even when the bill is off screen.
-  const focus = gaps.includes(selected) ? selected : gaps[0]
   const close = choose('', 'Close', 'link-btn')
   function choice(m: Move, id: number) {
     switch (m[0]) {
@@ -179,7 +226,9 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
         const [, worker, decoy] = m
         const other = worker === id ? decoy : worker
         const action = m[0] === 'bridge' ? 'One bell · both return free' : worker === id ? 'Decoy' : 'Worker'
-        const take = threat(decoy) ? 'barred at bell' : quote(t, s, worker, decoy) + ' crowns'
+        const take = threat(decoy)
+          ? (decoy === id ? n(decoy) + ' ' : '') + 'barred at bell'
+          : crowns(quote(t, s, worker, decoy))
         return commit(moves, m, `${action} · ${n(other)}${hint(take + alerts([worker, decoy]))}`)
       }
       case 'standby':
@@ -189,7 +238,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
           moves,
           m,
           'Allow arrest · 0 crowns' + hint(n(id) + ' loses future takes until freed.'),
-          'warn'
+          'warn',
         )
       case 'settle':
       case 'release':
@@ -213,17 +262,25 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
       .map((m) => choice(m, focus))
       .join('')
     const inspecting = selected >= 0 ? row(detail(card(selected)), close) + wording(card(selected)) : ''
-    dock = `<div class="gap-title">${detail(card(focus))}${tag(loss(focus))}</div>${tabs}${inspecting}<div class="intervene">${options}</div>`
+    dock = `<div class="gap-title">${detail(card(focus))}${tag(loss(focus))}</div>${tabs}${inspecting}${matchHint}<div class="intervene">${options}</div>`
   } else if (selected >= 0 && card(selected)) {
     const actions = moves.filter((m) => m[1] === selected || m[2] === selected)
     const context =
       s.bonds[selected] !== undefined && s.bonds[selected] !== null
         ? (s.insurance[selected] ?? s.bonds[selected])
         : null
-    const gain =
-      context != null && !threat(context)
-        ? hint(n(context) + ' covers · ' + quote(t, s, selected, context) + ' crowns at the next bell')
-        : ''
+    let gain = ''
+    if (risk && context != null) {
+      if (threat(context)) gain = hint(n(context) + ' is barred at the bell.')
+      else {
+        const booked = s.insurance[selected] !== undefined
+        const amount = booked ? reserveQuote(t, s, selected, context) : quote(t, s, selected, context)
+        const standIn = booked || s.returning[selected] !== undefined
+        gain = hint(
+          n(context) + (standIn ? ' stands in' : ' covers') + ' · ' + crowns(amount) + ' at the bell',
+        )
+      }
+    }
     const state = s.defaults.includes(selected)
       ? 'In jail'
       : s.retired.includes(selected)
@@ -236,6 +293,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
       wording(card(selected)) +
       gain +
       (state ? hint(state) : '') +
+      matchHint +
       '<div class="intervene">' +
       actions.map((m) => choice(m, selected)).join('') +
       '</div>'

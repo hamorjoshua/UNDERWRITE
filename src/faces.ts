@@ -1,5 +1,6 @@
 import type { Card, Power } from './cards.ts'
 import { cast, person, print, trait } from './print.ts'
+import { traitIcon } from './icons.ts'
 import { tag, hint } from './pieces.ts'
 
 type Member = (typeof cast)[number]
@@ -26,6 +27,12 @@ export function image(m: Member) {
     '%"></span>'
   )
 }
+function marks(c: Card) {
+  return (
+    `<span class="home">${traitIcon(c.color)}${trait(c.color)}</span> ` +
+    `<span class="duty">${traitIcon(c.emblem)}${trait(c.emblem)}</span>`
+  )
+}
 export function face(c: Card, style = 'tile', track = true) {
   const m = person(c)
   return (
@@ -44,9 +51,7 @@ export function face(c: Card, style = 'tile', track = true) {
     '<span class="caption"><b>' +
     m.name +
     '</b><span class="marks">' +
-    trait(c.color) +
-    ' · ' +
-    trait(c.emblem) +
+    marks(c) +
     '</span>' +
     '<span class="power">' +
     print[c.power!].name +
@@ -62,7 +67,7 @@ export const detail = (c: Card) =>
   nameOf(c) +
   '</strong> · ' +
   c.value +
-  hint(trait(c.color) + ' · ' + trait(c.emblem)) +
+  hint('<span class="marks ' + c.color + '">' + marks(c) + '</span>') +
   '</div></div>'
 
 export function directory() {
