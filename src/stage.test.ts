@@ -143,7 +143,7 @@ test('a ribbon keeps its own mark even after a once-only action is spent', () =>
 
 test('pairing labels distinguish risk, duration and loss without removing options', () => {
   const pair = position(0, 1).view('c1').dock!
-  assert.match(pair, /class="threatened".*At risk.*Orso barred/)
+  assert.match(pair, /class="threatened".*At risk.*Orso banned/)
   const book = position(0, 3).view('c1').dock!
   assert.match(book, /class="temporary".*One bell.*Book Penny Posy/)
   assert.match(book, /Permanent.*Turn in Sable/)

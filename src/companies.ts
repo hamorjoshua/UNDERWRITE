@@ -189,7 +189,7 @@ export const shared: Partial<Record<Power, Clause & { when: string }>> = {
   },
   Reissue: {
     when: 'At the bell or in jail',
-    text: 'Earn 2 extra as a worker if your coat or act is barred. Once per deal, use an adjustment to leave jail free.',
+    text: 'Earn 2 extra as a worker if your coat or act is banned. Once per deal, use an adjustment to leave jail free.',
     reissue: true,
     pays: ({ ward, risk }) => (ward.color === risk || ward.emblem === risk ? 2 : 0),
   },

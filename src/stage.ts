@@ -12,14 +12,14 @@ export const turn = (s: State) =>
   `Pick ${s.picks + Number(s.stage === 'market')}/12 · Bell ${Math.min(4, s.auditsPaid + Number(s.stage !== 'statement'))}/4`
 export const rewardLabel = (t: Table, id: number) => `Position ${id + 1} · ${nameOf(t.deck[id]!)}`
 export const opening = (t: Table) =>
-  `The first watch bars ${trait(t.audits[0]!)} decoys. ${nameOf(t.deck[0]!)} is free in the back room.`
+  `${trait(t.audits[0]!)} decoys are banned at the first bell. ${nameOf(t.deck[0]!)} is free in the back room.`
 export const ending = (t: Table, s: State) =>
   `The crew took ${s.payout} of ${t.target} crowns. ${s.defaults.length} in jail, ${s.retired.length} gone for good.`
 export function rules() {
   return [
     'Collect the target in crowns by the fourth bell. Each pick, recruit one thief from the fair. Tap a recruit to preview jobs with the current crew. Gold outlines mark partners and dashed outlines mark understudy bookings. Tap any portrait to read its talent.',
     'Then make a pair, book an understudy or turn in a worker. A decoy usually needs a higher price and either the same coat or the same act as the worker. Tap a free thief or movable decoy to see pairs. Moving a decoy exposes their old partner.',
-    'After every third pick the watch bars decoys matching its warning. Cover exposed workers or let them go to jail. New pairs lock during repairs. Once all are covered, each worker earns their price plus any bonus. Pairs stay together unless a talent says otherwise.',
+    'After every third pick the watch bans decoys matching its warning. Cover exposed workers or let them go to jail. New pairs lock during repairs. Once all are covered, each worker earns their price plus any bonus. Pairs stay together unless a talent says otherwise.',
     'Book a free, safe understudy for a threatened pair. Match the worker’s coat or act, or meet their price. All three lock until payment. The understudy works as decoy this bell only, then the original pair returns.',
     'Turn in an unbooked worker to collect their price now and lose them forever. Before your main action you may make one adjustment. Send a worker to jail for nothing to free their decoy, or trade a free thief worth at least a prisoner’s price to get them back. Some talents give other ways out.',
   ]
@@ -112,8 +112,8 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
     s.stage === 'audit' ? 'Now' : !remaining ? 'This pick' : remaining === 1 ? '1 pick' : remaining + ' picks'
   const warnings = risk
     ? `<div class="warnings">
-       <div><span>Watch bars</span><b>${traitIcon(risk)} ${trait(risk)} decoys</b></div>
-       <div><span>Next watch</span><b>${later ? traitIcon(later) + ' ' + trait(later) : 'Last bell'}</b></div>
+       <div><span>Banned</span><b>${traitIcon(risk)} ${trait(risk)} decoys</b></div>
+       <div><span>Next ban</span><b>${later ? traitIcon(later) + ' ' + trait(later) : 'None'}</b></div>
        <div><span>Until bell</span><b>${icon('Bell')}${countdown}</b></div>
        </div>`
     : ''
@@ -140,7 +140,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
     market: 'Tap a recruit to preview partners and earnings.',
     pledge: 'Tap a thief to see available moves.',
     repair: 'Cover exposed workers or let them go to jail.',
-    audit: 'Barred decoys sit out. Cover exposed workers to get paid.',
+    audit: 'Banned decoys sit out. Cover exposed workers to get paid.',
     statement: 'Each payment shows the decoy who worked.',
   }[s.stage]
   const playbill =
@@ -163,7 +163,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
       let cord = tag('Paired')
       let warning = ''
       if (trouble) {
-        const label = backer === null ? 'Exposed' : 'Barred'
+        const label = backer === null ? 'Exposed' : 'Banned'
         cord = `<span class="broken" aria-hidden="true">×</span><b>${label}</b>`
         const mark = danger && risk ? traitIcon(risk) : icon('Crown')
         const stake = bonus > 0 ? '+' + bonus + ' bonus' : crowns(base)
@@ -249,7 +249,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
       const role = booking ? 'Understudy for' : worker === selected ? 'Worker with' : 'Decoy for'
       const amount = booking ? reserveQuote(t, s, worker, decoy) : quote(t, s, worker, decoy)
       const other = worker === selected ? decoy : worker
-      const note = (threat(decoy) ? n(decoy) + ' barred · ' : '') + breakdown(worker, amount)
+      const note = (threat(decoy) ? n(decoy) + ' banned · ' : '') + breakdown(worker, amount)
       const total = bellChange(t, preview.after, m, billNow)
       return `<li>${image(person(card(other)))}<div><b>${role} ${n(other)}</b>
         ${hint(note + (booking ? '' : alerts([worker, decoy])))}</div><span>${total}</span></li>`
@@ -272,7 +272,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
         const other = worker === id ? decoy : worker
         const action = worker === id ? 'Decoy' : 'Worker'
         const amount = quote(t, s, worker, decoy)
-        const take = threat(decoy) ? n(decoy) + ' barred · ' + amount + ' at risk' : breakdown(worker, amount)
+        const take = threat(decoy) ? n(decoy) + ' banned · ' + amount + ' at risk' : breakdown(worker, amount)
         const exposed = alerts([worker, decoy])
         const note = m[0] === 'bridge' ? ' · both return free' : exposed
         const label = threat(decoy)
@@ -361,7 +361,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
         : null
     let gain = ''
     if (risk && context != null) {
-      if (threat(context)) gain = hint(n(context) + ' is barred at the bell.')
+      if (threat(context)) gain = hint(n(context) + ' is banned at the bell.')
       else {
         const booked = s.insurance[selected] !== undefined
         const amount = booked ? reserveQuote(t, s, selected, context) : quote(t, s, selected, context)

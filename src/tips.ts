@@ -45,7 +45,7 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
       bill.rows.find((r) => r.backer === null && r.ward === selected) ??
       bill.rows.find((r) => r.backer === null)!
     const canCover = moves.some((m) => (m[0] === 'cover' || m[0] === 'bridge') && m[1] === gap.ward)
-    const reason = s.stage === 'audit' ? `The watch barred ${trait(watch)} decoys.` : 'A decoy moved.'
+    const reason = s.stage === 'audit' ? `${trait(watch)} decoys are banned.` : 'A decoy moved.'
     add(
       s.stage,
       '.gap-title',
@@ -90,7 +90,7 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
         'Read a job offer',
         `${name(decoy)} would distract the watch for ${name(worker)}. ${
           danger
-            ? `This decoy is barred, so ${amount} would be at risk.`
+            ? `This decoy is banned, so ${amount} would be at risk.`
             : `This pair could earn ${amount} at the bell.`
         } Tap the offer to make the pair.`
       )
@@ -119,7 +119,7 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
       'paid',
       '.bill-head h2',
       `Bell ${s.auditsPaid} paid ${crowns(paid)}`,
-      `You have ${s.payout} of ${t.target} crowns. Pairs can earn again. Check the new watch before you head back to the fair.`
+      `You have ${s.payout} of ${t.target} crowns. Pairs can earn again. Check the new ban before you head back to the fair.`
     )
     return steps
   }
@@ -163,7 +163,7 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
       add(
         'understudy',
         portrait(booking[1]),
-        'Keep a barred pair earning',
+        'Keep a banned pair earning',
         `Tap ${name(booking[1])} to see who can stand in. An understudy needs a matching coat or act, or a price at least as high as the worker’s.`
       )
     if (job?.[0] === 'secure') {

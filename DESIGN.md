@@ -34,7 +34,7 @@ The generator looks for a winning guide that needs at least one special move and
 | --- | ---: | ---: | --- |
 | Mistaken identity | 18/288 | 133/281 | A cheap match can serve as a decoy as well as a jail substitute. |
 | Raise a scene | 21/288 | 111/280 | Add four crowns when stepping in at the bell, including as a booked understudy. |
-| Slip the lock | 36/288 | 155/308 | A worker earns two more while their coat or act is barred. The once-only escape remains. |
+| Slip the lock | 36/288 | 155/308 | A worker earns two more while their coat or act is banned. The once-only escape remains. |
 
 Use `--first` for the original print and `--whole --detail` to remove both rules on one person at a time. Removing both affected at least one third of the wins featuring each thief. A player who picked different moves might still win.
 
