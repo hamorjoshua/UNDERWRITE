@@ -1,81 +1,90 @@
 import {
-  bears,
-  bonds,
-  fits,
-  quote,
   initial,
   play,
+  legal,
   score,
   outcome,
-  legal,
   type Move,
   type State,
+  bears,
+  bonds,
+  quote,
+  reserveQuote,
 } from './game.ts'
 import type { Table } from './cards.ts'
 import { random } from './stock.ts'
-// The decision function only receives a projection of the public board.
-// The engine alone advances the actual stack when a move reveals cards.
-export function plan(t: Table, policy: number) {
-  const r = random(policy)
-  const moves: Move[] = []
-  let s = initial(t),
+import { visible } from './previous.ts'
+
+// Only this loop has the unexposed cards. The policy gets a fresh projection
+// on each decision. It does not receive the seed, guide or target.
+export function plan(t: Table, policy: number | null) {
+  // A null policy removes all random variation for the deterministic check.
+  const r = policy === null ? () => 0.5 : random(policy)
+  let state = initial(t),
     peak = 0
-  while (outcome(t, s) === 'playing') {
-    const open = visible(t, s)
-    const choices = legal(open, s)
-    let best = -Infinity,
-      winner: Move | undefined
-    for (const m of choices) {
-      const v = priority(open, s, m) + noise * (r() + r() - 1)
-      if (v > best) {
-        best = v
-        winner = m
-      }
-    }
-    if (!winner || moves.length > 240) throw Error('Unresolved decision')
-    moves.push(winner)
-    s = play(t, s, winner)
-    peak = Math.max(peak, score(t, s))
+  const moves: Move[] = []
+  while (outcome(t, state) === 'playing') {
+    const open = visible(t, state)
+    const m = choose({ ...open, target: Infinity }, state, r)
+    if (!m || moves.length > 240) throw Error('Unresolved decision')
+    state = play(t, state, m)
+    moves.push(m)
+    peak = Math.max(peak, score(t, state))
   }
   return { moves, peak }
 }
-function visible(t: Table, s: State): Table {
-  return { ...t, deck: t.deck.slice(0, 8 + s.picks), audits: t.audits.slice(0, s.auditsPaid + 2) }
-}
-function priority(t: Table, s: State, m: Move) {
-  const cards = t.deck,
-    risk = t.audits[s.auditsPaid]!
-  const danger = (id: number) => bears(cards[id]!, risk)
-  function claim(ward: number, backer: number) {
-    const later = t.audits[s.auditsPaid + 1]
-    return (
-      quote(t, s, ward, backer) * (danger(backer) ? 0.12 : 1) +
-      (later && !bears(cards[backer]!, later) ? 0.45 : 0) * cards[ward]!.value
-    )
-  }
-  if (m[0] === 'buy') {
-    let v = 0
-    for (const i of s.purse) {
-      if (fits(cards[i]!, cards[m[1]]!)) v = Math.max(v, claim(i, m[1]))
-      if (fits(cards[m[1]]!, cards[i]!)) v = Math.max(v, claim(m[1], i))
+// Price the current audit and the next public risk. A replacement contract
+// that leaks a different ward must pay for that loss too.
+function portfolio(t: Table, s: State) {
+  let v = s.payout
+  const risk = t.audits[s.auditsPaid],
+    later = t.audits[s.auditsPaid + 1]
+  if (!risk) return v
+  for (const { ward, backer } of bonds(s)) {
+    const sub = s.insurance[ward]
+    if (backer === null) continue
+    const exposed = bears(t.deck[backer]!, risk)
+    const payment = sub === undefined ? quote(t, s, ward, backer) : reserveQuote(t, s, ward, sub)
+    if (sub !== undefined || s.emergency.includes(ward)) v += payment
+    else {
+      v += exposed ? 0.13 * payment : payment
+      if (later && !bears(t.deck[backer]!, later)) v += 0.66 * payment
+      else if (s.auditsPaid < 3) v += 0.18 * payment
     }
-    return v + cards[m[1]]!.value * 0.14
   }
-  if (m[0] === 'secure' || m[0] === 'cover') {
-    let v = claim(m[1], m[2])
-    for (const { ward, backer } of bonds(s))
-      if (backer === m[2] || (m[0] === 'secure' && backer === m[1])) v -= claim(ward, backer!) * 0.84
-    if (s.reserve.includes(m[2])) v -= 2
-    return v
-  }
-  if (m[0] === 'settle') {
-    const backer = s.bonds[m[1]]!
-    const remaining = 4 - s.auditsPaid
-    return cards[m[1]]!.value - (danger(backer) ? 0.15 : 1) * remaining * claim(m[1], backer)
-  }
-  if (m[0] === 'reserve') return danger(m[1]) ? -2 : 1.75 + 0.05 * cards[m[1]]!.value
-  if (m[0] === 'default') return -1
-  if (m[0] === 'salvage' || m[0] === 'redeem') return 0.65 * (cards[m[1]]!.value - cards[m[2]]!.value)
-  return -4
+  return v
 }
-const noise = 2.4
+function bestPledge(t: Table, s: State) {
+  let best = -Infinity
+  for (const m of legal(t, s)) {
+    if (m[0] === 'release' || m[0] === 'salvage' || m[0] === 'redeem') continue
+    best = Math.max(best, portfolio(t, play(t, s, m)))
+  }
+  return best
+}
+export function choose(t: Table, s: State, r: () => number) {
+  const options = legal(t, s)
+  if (options.length === 1) return options[0]!
+  let best = -Infinity,
+    winner = options[0]!
+  for (const m of options) {
+    const next = play(t, s, m)
+    let v = portfolio(t, next)
+    // The visible stock ends at the market. Simulated purchases cannot
+    // refill it. Compare a new contract after each available purchase.
+    if (m[0] === 'buy' || m[0] === 'release' || m[0] === 'redeem' || m[0] === 'salvage') {
+      v = bestPledge(t, next)
+      if (m[0] === 'buy') v += t.deck[m[1]]!.value * 0.16
+      else v -= 0.45
+    } else if (next.stage === 'audit' || next.stage === 'repair') {
+      const fixes = legal(t, next)
+      v = Math.max(...fixes.map((c) => portfolio(t, play(t, next, c))))
+    }
+    v += 1.3 * (r() - r())
+    if (v > best) {
+      winner = m
+      best = v
+    }
+  }
+  return winner
+}

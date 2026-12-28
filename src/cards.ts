@@ -75,7 +75,7 @@ export type Card = {
   power: Power | null
   extra?: Power[]
 }
-export type Table = { live?: boolean; deck: Card[]; target: number; audits: Trait[] }
+export type Table = { live?: boolean; revised?: boolean; deck: Card[]; target: number; audits: Trait[] }
 export function take<T>(items: T[], item: T) {
   const index = items.indexOf(item)
   if (index < 0) throw new Error('Item is missing from its source')
