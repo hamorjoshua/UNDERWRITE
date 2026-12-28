@@ -1,4 +1,24 @@
-/* Keep game state in a single line above the play surface. */
+/* Symbols accompany their printed labels, including in the detail drawer. */
+.sigil {
+  display: inline-block;
+  width: 1.12em;
+  height: 1.12em;
+  flex: none;
+  vertical-align: middle;
+}
+#app.named > main {
+  background: radial-gradient(100% 60% at 50% 18%, #fffdf3, #f7efdf 96%);
+}
+.named .tool {
+  font-weight: 550;
+  padding: 6px 0;
+  gap: 3px;
+}
+.named .tool svg {
+  width: 20px;
+  height: 20px;
+}
+
 .scoreline {
   max-width: 1030px;
   margin: auto;
@@ -21,11 +41,18 @@
   align-items: center;
   gap: 6px;
   color: #ffe09a;
-  font-size: 18px;
-  line-height: 1.2;
+  font: 20px/1.05 var(--serif);
   white-space: nowrap;
 }
+.tally .sigil {
+  width: 18px;
+  height: 18px;
+}
+.tally .eyebrow {
+  font: 650 11px system-ui;
+}
 .tally b span {
+  color: #fff4da;
   font-size: 15px;
   font-weight: 500;
 }
@@ -41,19 +68,33 @@
     font-size: 11px;
     letter-spacing: 0.01em;
   }
+  .scoreline {
+    padding: 7px 10px;
+    gap: 4px;
+  }
   .tally {
     gap: 4px;
-    font-size: 16px;
+  }
+  .tally .eyebrow {
+    font-size: 10px;
+  }
+}
+@media (max-width: 359px) {
+  .tally .sigil {
+    display: none;
+  }
+  .tally {
+    font-size: 17px;
   }
   .tally b span {
-    font-size: 13px;
+    font-size: 14px;
   }
 }
 .wrap {
   position: relative;
 }
 .named .wrap {
-  padding: 10px clamp(8px, 2.5vw, 24px);
+  padding: 10px clamp(8px, 2.8vw, 24px) 15px;
 }
 .named .table * {
   min-width: 0;
@@ -64,24 +105,26 @@
   border: 0;
   background: transparent;
   text-align: center;
-  font-size: 13px;
+  font-size: 12px;
+  color: #716349;
 }
 .named .last .eyebrow {
   display: inline;
+  color: inherit;
+  font-size: 10px;
   margin-right: 6px;
 }
-.named .heading {
-  margin-bottom: 6px;
-}
 .named .zone {
-  margin-top: 10px;
+  margin-top: 13px;
 }
-.named .compact .zone {
-  margin-top: 7px;
+.named .heading {
+  border-bottom: 1px solid #c4ab7e;
+  padding-bottom: 4px;
+  margin-bottom: 7px;
 }
-.named .compact .heading {
-  padding-block: 3px;
-  margin-bottom: 5px;
+.named .heading .eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.085em;
 }
 @media (prefers-reduced-motion: no-preference) {
   .portrait-btn {
@@ -152,13 +195,13 @@
   flex-direction: column;
   align-items: stretch;
   padding: 3px;
-  background: linear-gradient(120deg, #fffdf4 15%, #f8edd2 80%, #fff9ec);
-  border: 1px solid color-mix(in srgb, var(--hue) 70%, #37200f);
+  background: linear-gradient(115deg, #fffcf2, #fff9e9);
+  border: 1px solid color-mix(in srgb, var(--hue) 82%, #502e0c);
   box-shadow:
     inset 0 0 0 1px #fffdf1,
-    0 1px 0 #d4bf94,
-    0 2px 0 #806238,
-    0 4px 5px #391b0729;
+    0 1px 0 #eacb96,
+    0 2px 0 #8f7652,
+    0 3px 6px #47290822;
   overflow: hidden;
   border-radius: 7px;
   font-size: 13px;
@@ -172,7 +215,7 @@
   overflow: hidden;
   border-radius: 4px;
   isolation: isolate;
-  box-shadow: 0 0 0 1px var(--hue);
+  box-shadow: 0 0 0 1px #83653575;
 }
 .portrait {
   display: block;
@@ -188,16 +231,16 @@
   position: absolute;
   bottom: 2px;
   left: 2px;
-  min-width: 24px !important;
-  padding: 2px 4px;
-  font: 700 19px/1.05 var(--serif);
+  min-width: 23px !important;
+  padding: 2px;
+  font: 700 18px/1 var(--serif);
   background: var(--hue);
   color: white;
-  border: 1px solid #fff9e8;
+  border: 1px solid #ffe2a2;
   border-radius: 50%;
   box-shadow:
-    0 0 0 1px var(--hue),
-    0 1px 4px #21110755;
+    0 0 0 1px #38250c,
+    0 1px 2px #38250c55;
 }
 .badge {
   position: absolute;
@@ -212,58 +255,51 @@
   flex: 1;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 3px;
-  padding: 6px 2px;
+  gap: 2px;
+  padding: 4px 0 2px;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
 .caption b {
-  font: 700 16px/1.03 var(--serif);
+  font: 700 14px/1.03 var(--serif);
+  letter-spacing: -0.025em;
   color: var(--deep);
 }
 .marks {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
   font-size: 12px;
+  line-height: 1.17;
+}
+.home,
+.duty {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.home {
   color: var(--hue);
   font-weight: 670;
 }
-.power {
-  font-size: 12px;
-  font-weight: 520;
+.duty {
+  color: #39342c;
+  font-weight: 540;
 }
-.tile,
-.partner,
-.strip,
-.peek {
-  height: 100%;
-}
-.tile .power,
-.peek .power,
-.strip .power {
-  display: none;
-}
-.tile .caption b,
-.peek .caption b {
-  font-size: 14px;
-}
-.tile .picture,
-.peek .picture {
-  aspect-ratio: 1;
-}
-.strip {
+.identity .marks {
   flex-direction: row;
-  align-items: center;
-  min-width: 0;
-}
-.strip .picture {
-  width: 46px;
-  flex-shrink: 0;
-}
-.strip .caption {
-  padding: 4px;
-}
-.strip .caption b {
+  flex-wrap: wrap;
+  gap: 3px 10px;
   font-size: 14px;
+}
+.power {
+  border-top: 1px solid #d7c39d;
+  width: 94%;
+  margin-top: 2px;
+  padding-top: 3px;
+  color: #53432b;
+  font: italic 14px/1 var(--serif);
 }
 .identity {
   display: flex;
@@ -378,128 +414,245 @@
 .named .primary:hover {
   background: #8b1f12;
 }
-.warnings {
-  display: flex;
-  align-items: start;
-  justify-content: space-evenly;
-  gap: 3px;
-  padding: 9px 2px;
-  background: #162849;
-  color: var(--ivory);
-  border-block: 3px double #ffcf53;
-  text-align: center;
+
+/* Show the same swatch or act on the watch notice and the affected cards. */
+.swatch {
+  display: inline-block;
+  flex: none;
+  width: 0.67em;
+  height: 0.67em;
+  border-radius: 50%;
+  background: var(--hue);
+  box-shadow: 0 0 0 1px #ffffffb0;
 }
-.warnings .eyebrow,
-.cord .eyebrow {
-  color: #ffe097;
-  letter-spacing: 0.04em;
+.watch-coat .home,
+.watch-act .duty {
+  background: #fae3d6;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #d4aa94;
+  font-weight: 730;
+}
+.watch-act .duty {
+  color: #8b2b20;
+}
+.warnings {
+  background: #fffaf0;
+  border: 1px solid #c4ae85;
+  border-radius: 6px;
+  display: grid;
+  grid-template-columns: 1.32fr 1fr 1fr;
+  align-items: center;
+  overflow: hidden;
+}
+.warnings > div {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  padding: 7px 2px;
+  color: #1c2d4e;
+}
+.warnings > div:first-child {
+  align-self: stretch;
+  align-content: center;
+  background: #892b1f;
+  color: #fffae7;
+}
+.warnings > div:last-child {
+  border-left: 1px solid #d6c09a;
+  padding-block: 2px;
+}
+.warnings > div > span {
+  font: 700 11px/1.25 system-ui;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.warnings > div:first-child > span {
+  color: #ffdda8;
 }
 .warnings b {
-  font: 700 clamp(15px, 4.3vw, 19px)/1.3 var(--serif);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  font: 700 clamp(14px, 4vw, 18px)/1.1 var(--serif);
 }
 .bill-head {
   text-align: center;
-  margin: 12px auto;
+  margin: 12px 0 9px;
 }
 .bill-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: clamp(22px, 4.5vw, 26px);
   font-weight: 700;
+}
+.bill-head h2::before,
+.bill-head h2::after {
+  content: '';
+  flex: 1;
+  height: 3px;
+  border-block: 1px solid #c4ab7e;
 }
 .bill-head .minor {
   margin-top: 4px;
   font-size: 14px;
 }
-.fairground .heading {
-  border-block: 1px solid #ac8e51;
-  padding: 6px 0;
-}
 .cast-rack {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px 7px;
 }
 .cast-rack > div {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 .cast-rack > div .portrait-btn {
   flex: 1;
 }
-.cast-rack .primary {
+.named .cast-rack .primary {
   width: 100%;
-  padding: 10px 0;
-  min-height: 43px;
-  font-size: 14px;
+  min-height: 44px;
+  border-radius: 5px;
+  font: 650 14px/1.06 system-ui;
+  border-color: #741e11;
+  background: linear-gradient(#a9341e, #912411);
+  padding: 6px 0;
+  box-shadow:
+    inset 0 1px #e2976854,
+    0 1px 1px #37140840;
 }
-.tile .caption {
-  border-top: 2px solid var(--hue);
+.tile {
+  height: 100%;
 }
-.tile .caption {
-  gap: 4px;
-  justify-content: start;
-  padding: 7px 2px;
+.tile .picture {
+  aspect-ratio: 1;
+}
+.tile .caption b,
+.tile .power {
+  display: grid;
+  place-items: center;
+  min-height: 2.1em;
 }
 .tile .caption b {
-  font-size: clamp(14px, 3.9vw, 17px);
+  flex: 1;
+  font-size: clamp(14px, 3.6vw, 16px);
+  letter-spacing: -0.035em;
 }
 .tile .power {
-  display: block;
-  font-size: 12px;
+  min-height: calc(2em + 4px);
 }
-.tile .marks {
-  margin-top: auto;
+/* A dashed outline is a one-bell booking. The selected card keeps its focus. */
+.portrait-btn.match:not(.focused) .portrait-card {
+  outline: 2px solid #dba42f;
+  outline-offset: 1px;
+  box-shadow: 0 0 6px 2px #efc45888;
+}
+.portrait-btn.match.substitute .portrait-card {
+  outline-style: dashed;
 }
 .named .act {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(77px, 23%) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(58px, 16vw, 76px) minmax(0, 1fr);
   align-items: stretch;
   background: #182945;
+  border: 1px solid #182945;
+  border-radius: 7px;
   padding: 6px;
-  gap: 2px;
-  margin-bottom: 10px;
+  gap: 6px 4px;
+  margin-bottom: 8px;
   text-align: center;
-}
-.named .act.trouble {
-  background: #882817;
 }
 .act > .eyebrow {
   align-self: center;
-  color: #fff1c8;
 }
 .cord {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   align-self: center;
   align-items: center;
   color: #fff7dd;
 }
+.cord .eyebrow,
+.booking > .eyebrow {
+  color: #ffe097;
+  letter-spacing: 0.03em;
+  font-size: 11px;
+}
 .cord b {
-  display: block;
   width: 100%;
-  font: 700 23px/1.4 var(--serif);
-  border-block: 2px dotted #efbf65;
+  font: 700 21px/1.2 var(--serif);
+  border-block: 1px dotted #efbf65;
 }
 .cord .minor {
   color: #fff6de;
+  font-size: 12px;
 }
-.partner {
-  display: grid;
-  grid-template-columns: 42% 58%;
-  align-items: center;
+.act.trouble {
+  background: #f2ddcf;
+  border-color: #c2866e;
 }
-.partner .caption {
+.trouble .cord,
+.trouble > .eyebrow {
+  color: #8b2b20;
+}
+.trouble .cord b {
+  font: 750 11px/1.25 system-ui;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
   border: none;
 }
-.partner .caption b {
-  font-size: 14px;
+.broken {
+  border: 2px solid;
+  border-radius: 50%;
+  width: 21px;
+  height: 21px;
+  font: 700 18px/15px system-ui;
 }
-.partner .denom {
-  left: 2px;
-  bottom: 2px;
+.risk {
+  grid-column: 1/-1;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  align-items: center;
+  color: #772317;
+  font: 500 12px/1.4 system-ui;
+}
+.partner,
+.strip {
+  display: grid;
+  grid-template-columns: min(36%, 56px) 1fr;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  height: 100%;
+}
+.partner .picture,
+.strip .picture {
+  aspect-ratio: 1;
+}
+.partner .caption,
+.strip .caption {
+  justify-content: center;
+  padding: 1px 0;
+}
+.partner .caption b {
+  font-size: 15px;
+}
+.partner .denom,
+.strip .denom {
+  font-size: 15px;
+  min-width: 18px !important;
+  padding: 1px;
+}
+.strip .power,
+.partner .power {
+  display: none;
 }
 .barred .picture {
-  filter: saturate(0.16);
+  filter: saturate(0.48);
 }
 .booking {
   display: flex;
@@ -508,8 +661,8 @@
   grid-column: 1/-1;
   justify-content: center;
 }
-.booking > .eyebrow {
-  color: #ffe097;
+.booking .portrait-btn {
+  max-width: 190px;
 }
 .gap-title {
   display: flex;
@@ -544,21 +697,36 @@
 .receipt strong {
   font: 700 20px/1 var(--serif);
 }
-@media (max-width: 980px) {
-  .partner {
-    display: flex;
-    flex-direction: column;
+@media (max-width: 365px), (min-width: 760px) and (max-width: 840px) {
+  .warnings > div > span {
+    font-size: 10px;
   }
-  .partner .picture {
-    aspect-ratio: 1;
-    width: 64px;
-    margin: 4px auto;
+  .partner .caption b,
+  .strip .caption b {
+    font-size: 13px;
   }
-  .partner .caption {
-    padding: 2px 1px 5px;
+  .partner .marks,
+  .strip .marks {
+    font-size: 11px;
   }
-  .partner .power {
-    display: none;
+  .partner,
+  .strip {
+    padding: 2px;
+    grid-template-columns: 32px 1fr;
+  }
+  .named .act {
+    padding: 4px;
+    grid-template-columns: 1fr 56px 1fr;
+  }
+  .cast-rack {
+    column-gap: 5px;
+  }
+  .tile .power,
+  .tile .caption b {
+    font-size: 13px;
+  }
+  .tile .marks {
+    font-size: 11px;
   }
 }
 @media (min-width: 760px) {
@@ -582,18 +750,6 @@
 @media (max-height: 475px) {
   .gap-title {
     position: static;
-  }
-}
-
-@media (max-width: 359px) {
-  .tile .caption b {
-    font-size: 13px;
-  }
-  .cast-rack {
-    gap: 4px;
-  }
-  .tile .power {
-    line-height: 1.14;
   }
 }
 
@@ -621,93 +777,15 @@
   }
 }
 
-/* Keep paid pairs readable beside the active hand. */
-.compact .warnings {
-  padding: 4px 2px;
-}
-.compact .warnings b {
-  font-size: 15px;
-}
-.compact .bill-head {
-  margin: 6px auto;
-}
-.compact .bill-head h2 {
-  font-size: 21px;
-}
 .compact .bill-head .minor {
   font-size: 13px;
-}
-.compact .tile .caption {
-  padding: 4px 0 1px;
-  gap: 2px;
-}
-.compact .tile .caption b {
-  font-size: 14px;
-}
-.compact .partner .power {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(100%);
-  overflow: hidden;
-}
-.compact .tile .picture {
-  aspect-ratio: 1.1;
-}
-.compact .partner,
-.compact .strip {
-  display: grid;
-  grid-template-columns: min(36%, 56px) 1fr;
-  padding: 2px;
-  align-items: center;
-}
-.compact .partner .picture,
-.compact .strip .picture {
-  width: 100%;
-  aspect-ratio: 1;
-  margin: 0;
-}
-.compact .partner .caption,
-.compact .strip .caption {
-  padding: 1px 2px;
-  gap: 2px;
-}
-.compact .denom {
-  min-width: 20px !important;
-  padding: 1px 2px;
-  font-size: 16px;
-}
-.compact .act {
-  grid-template-columns: minmax(0, 1fr) minmax(64px, 19%) minmax(0, 1fr);
-  gap: 4px;
-  padding: 4px;
-  margin-bottom: 5px;
-  border-radius: 5px;
-}
-.compact .cord {
-  gap: 1px;
-}
-.compact .cord b {
-  font-size: 19px;
-  border-width: 1px;
-  line-height: 1.1;
-}
-.compact .booking .portrait-btn {
-  max-width: 190px;
 }
 .compact .receipt .row {
   margin-bottom: 5px;
 }
-.compact .partner .caption b,
-.compact .strip .caption b {
-  font-size: 13px;
+.compact .bill-head h2 {
+  font-size: 22px;
 }
-.compact .cord .minor {
-  font-size: 12px;
-}
-@media (max-width: 365px) {
-  .compact .partner,
-  .compact .strip {
-    grid-template-columns: 34px 1fr;
-  }
+.compact .tile .caption b {
+  font-size: clamp(13px, 3.6vw, 15px);
 }
