@@ -70,7 +70,7 @@ test('after payment the original pair returns and the next watch applies', () =>
 test('repairs highlight legal cover for the focused gap and the last bell ends all forecasts', () => {
   const { body, dock } = position(5, 28).view()
   assert.ok(body.includes(icon('Bell') + 'Now'))
-  assert.match(body, /Last bell/)
+  assert.match(body, /Next ban<\/span><b>None/)
   assert.match(body, /Sister Rue needs cover\. <b>5 crowns at risk\./)
   assert.deepEqual(matches(body), [7])
   assert.match(dock!, /Decoy · Rose-of-May/)
@@ -143,7 +143,7 @@ test('a ribbon keeps its own mark even after a once-only action is spent', () =>
 
 test('pairing labels distinguish risk, duration and loss without removing options', () => {
   const pair = position(0, 1).view('c1').dock!
-  assert.match(pair, /class="threatened".*At risk.*Orso barred/)
+  assert.match(pair, /class="threatened".*At risk.*Orso banned/)
   const book = position(0, 3).view('c1').dock!
   assert.match(book, /class="temporary".*One bell.*Book Penny Posy/)
   assert.match(book, /Permanent.*Turn in Sable/)

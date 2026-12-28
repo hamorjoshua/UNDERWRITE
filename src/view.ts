@@ -87,7 +87,7 @@ export function rules(t: Table) {
       ? 'Reserve before the audit to keep a threatened guarantee. Choose a free substitute that survives the embargo and either matches the ward’s color or emblem, or is worth at least as much. The pledge and substitute lock until payment. A pick with no available contract can close for zero.'
       : t.revised
         ? 'Reserve a higher free card for a ward whose backer will sit out. It must survive the next audit. No matching trait is needed. The bond locks until the reserve steps in. After the payout both return to the purse. A pick with no contract can close for zero.'
-        : 'Instead of a new pledge, commit a free card as a reserve. It can cover any lower ward during the audit unless barred. Emergency pairs return to the purse after payment. Each safe unused reserve earns 2 if a pledge survives.',
+        : 'Instead of a new pledge, commit a free card as a reserve. It can cover any lower ward during the audit unless banned. Emergency pairs return to the purse after payment. Each safe unused reserve earns 2 if a pledge survives.',
     'Or settle a covered ward early for face value. It retires and its backer returns to the purse. Default pays nothing. To redeem a default, select it and offer an eligible replacement.',
     ...(t.edition === 4
       ? [
@@ -96,7 +96,7 @@ export function rules(t: Table) {
       : []),
     ...(t.edition === 3 || t.edition === 4
       ? [
-          'Reissue returns its own card from default once as an adjustment. Shelter can cover a lower ward across traits from the purse for one audit. Both cards return to the purse. A barred card still sits out.',
+          'Reissue returns its own card from default once as an adjustment. Shelter can cover a lower ward across traits from the purse for one audit. Both cards return to the purse. A banned card still sits out.',
         ]
       : []),
     'Once before the pledge, you may release a backer by defaulting its ward, redeem a default or use Salvage. Collect the target by the fourth audit.',
@@ -330,7 +330,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
     const buy = action('buy', 'Acquire ' + c.value)
     const fallback = action(
       'reserve',
-      'Reserve' + (risk && bears(c, risk) ? ' · barred' : ' for audit'),
+      'Reserve' + (risk && bears(c, risk) ? ' · banned' : ' for audit'),
       'soft'
     )
     const substitutes = moves.flatMap((m) => {

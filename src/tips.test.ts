@@ -63,7 +63,7 @@ test('tips follow the visible fair, offer, watch and receipt', () => {
   assert.match(tips(0)[1]!.text, /Music/)
   assert.match(tips(0)[2]!.text, /Orso.*5/)
   assert.equal(tips(0, 'c4')[0]!.id, 'preview')
-  assert.match(tips(1, 'c1')[0]!.text, /Sable.*barred/)
+  assert.match(tips(1, 'c1')[0]!.text, /Sable.*banned/)
   assert.match(tips(2).find((t) => t.id === 'forecast')!.text, /9 crowns at risk/)
   assert.match(tips(3, 'c1')[0]!.text, /cover Sable/)
   assert.match(tips(6)[0]!.title, /8 crowns/)

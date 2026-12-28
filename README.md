@@ -2,7 +2,7 @@
 
 *The Fair of Stolen Saints* · [Play](https://hamorjoshua.github.io/UNDERWRITE/)
 
-Recruit thieves at a crowded fair and collect the target in crowns by the fourth bell. The watch bars a different coat or act every three picks.
+Recruit thieves at a crowded fair and collect the target in crowns by the fourth bell. The watch bans a different coat or act every three picks.
 
 **Make a pair.** Tap a free thief or a movable decoy. The decoy on the left usually needs a higher price and a shared coat or act with the worker on the right. Each covered worker earns crowns at the bell. Moving a decoy exposes the old worker.
 
