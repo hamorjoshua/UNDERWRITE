@@ -172,7 +172,9 @@ export function quote(t: Table, s: State, ward: number, backer: number) {
     repaired: s.stage === 'audit' && (s.repairs.includes(ward) || s.bonds[ward] === null),
     risk: t.audits[s.auditsPaid]!,
   }
-  return card.value + clauses(card).reduce((sum, c) => sum + (c.pays?.(context) ?? 0), 0)
+  return card.value +
+    clauses(card).reduce((sum, c) => sum + (c.pays?.(context) ?? 0), 0) +
+    clauses(context.backer).reduce((sum, c) => sum + (c.backs?.(context) ?? 0), 0)
 }
 export function reserveQuote(t: Table, s: State, ward: number, sub: number) {
   return quote(t, { ...s, stage: 'audit', repairs: [ward] }, ward, sub)

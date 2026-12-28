@@ -3,13 +3,14 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { powers } from './cards.ts'
-import { initial, legal, outcome, play } from './game.ts'
-import { cast, orders, person, print, rosters, setID } from './print.ts'
+import { fits, initial, legal, outcome, play, quote, reserveQuote } from './game.ts'
+import { billFor, cast, firstOrders, orders, person, print, rosters, setID } from './print.ts'
 import { challenge, guideFor, replay, restore, same, tableFor, type Fresh } from './session.ts'
 import { scene, explain } from './stage.ts'
-import { directory } from './faces.ts'
+import { directory, wording } from './faces.ts'
+import { companies, roles } from './companies.ts'
 
-test('eight fixed lists use every print four times, with a distinct illustration for each', () => {
+test('the companies have a recognizable style and every thief has an individual trick', () => {
   assert.equal(cast.length, 32)
   assert.equal(new Set(cast.map((c) => c.key)).size, cast.length)
   assert.equal(new Set(cast.map((c) => c.name)).size, cast.length)
@@ -20,30 +21,53 @@ test('eight fixed lists use every print four times, with a distinct illustration
     assert.ok(book.includes(c.name) && book.includes(print[c.power].text))
     const [sheet, x, y, h] = c.portrait as [number, number, number, number]
     assert.ok(existsSync('public/art/' + sheet + '.webp') && x >= 0 && x < 3 && y >= 0 && y < h)
-    assert.equal(rosters.filter((r) => r.cards.includes(c.key)).length, 4)
+    const trick = roles[c.key]!.signature.text
+    assert.ok(book.includes(trick) && book.includes(companies[c.color].name))
+    assert.ok(wording({ ...c, id: 0, printKey: c.key }).includes(trick))
+    const company = cast.filter((other) => c.color === other.color)
+    assert.ok(new Set(company.map((other) => other.power)).size <= 3)
+    const act = cast.filter((other) => c.emblem === other.emblem)
+    assert.ok(act.some((a) => act.filter((b) => a.power === b.power).length >= 3))
+    for (const other of cast) {
+      if (c.key === other.key || c.power !== other.power) continue
+      if (c.color === other.color || c.emblem === other.emblem)
+        assert.ok(Math.abs(c.value - other.value) >= 2, c.name + ' and ' + other.name)
+    }
   }
+  assert.equal(new Set(cast.map((c) => roles[c.key]!.signature.text)).size, 32)
+})
+
+test('every program draws from the whole cast and shows its two leads at the start', () => {
   assert.equal(rosters.length, 8)
   assert.equal(orders.length, 192)
-  assert.equal(new Set(orders.map((r) => r.order.join())).size, orders.length)
+  assert.equal(new Set(orders.map((r) => [...r.order].sort().join())).size, orders.length)
   for (const r of rosters) {
-    assert.equal(r.cards.length, cast.length / 2)
-    assert.equal(new Set(r.cards).size, r.cards.length)
-    assert.equal(orders.filter((o) => o.roster === r.key).length, 24)
-    assert.equal(new Set(orders.filter((o) => o.roster === r.key).map((o) => o.warnings.join())).size, 24)
-    assert.deepEqual(
-      new Set(cast.filter((c) => r.cards.includes(c.key)).map((c) => c.power)),
-      new Set(powers)
-    )
+    const nights = orders.filter((o) => o.roster === r.key)
+    assert.equal(nights.length, 24)
+    assert.equal(new Set(nights.map((o) => o.warnings.join())).size, 24)
+    assert.deepEqual(new Set(nights.flatMap((o) => o.order)), new Set(cast.map((c) => c.key)))
+    for (const row of nights) {
+      assert.equal(row.order.length, 16)
+      assert.equal(new Set(row.order).size, 16)
+      assert.ok(r.leads.every((key) => row.order.slice(0, 8).includes(key)))
+      const decoy = cast.find((c) => c.key === r.decoy)!
+      assert.ok(r.leads.includes(decoy.key))
+      const blocked = row.warnings[0] === decoy.color || row.warnings[0] === decoy.emblem
+      assert.equal(billFor(setID, orders.indexOf(row)).premise, blocked ? r.barred : r.premise)
+      const featured = cast.filter(
+        (c) => row.order.includes(c.key) && (c.color === r.feature || c.emblem === r.feature)
+      )
+      assert.ok(featured.length >= 5)
+    }
   }
 })
 
 test('all 192 orders use unchanged cards and all eight ranked guides win', () => {
   for (const [i, row] of orders.entries()) {
     const list = rosters.find((r) => r.key === row.roster)!
-    assert.deepEqual([...row.order].sort(), [...list.cards].sort())
     assert.equal(row.targets.length, 8)
     for (const [rank, target] of row.targets.entries()) {
-      if (rank) assert.ok(target > row.targets[rank - 1]!)
+      if (rank) assert.ok(target >= row.targets[rank - 1]! + 3)
       const m = challenge(i, rank)
       const t = tableFor(m)
       assert.equal(t.set, setID)
@@ -128,4 +152,76 @@ test('ribbons follow position and never replace a character’s usual talent', (
         }
         assert.equal(outcome(t, replay(t, guideFor(m)).at(-1)!), 'won')
       }
+})
+
+test('signature cover, worker and decoy bonuses follow the actual partners', () => {
+  const t = tableFor(challenge(0))
+  t.deck = ['C01', 'C25', 'C21', 'C17', 'C22', 'C04', 'C28', 'C03'].map((key, id) => {
+    const member = cast.find((c) => c.key === key)!
+    return { ...member, printKey: member.key, id }
+  })
+  const [nella, sable, belladonna] = t.deck
+  assert.ok(fits(nella!, sable!))
+  assert.ok(fits(nella!, belladonna!))
+  assert.equal(fits({ ...nella!, power: null, printKey: undefined }, belladonna!), false)
+  const state = initial(t)
+  assert.equal(quote(t, state, 0, 1), 4)
+  assert.equal(quote(t, state, 0, 2), 9)
+  assert.equal(quote(t, state, 3, 4), 10)
+  assert.equal(quote(t, state, 0, 5), 12)
+  assert.equal(reserveQuote(t, state, 0, 6), 11)
+  assert.equal(quote(t, state, 7, 2), 8)
+  assert.equal(quote(stripped(t), state, 0, 5), 4)
+})
+
+test('first-print challenges and runs retain the original targets, ribbons and guide decisions', () => {
+  for (const [i, row] of firstOrders.entries()) {
+    for (let rank = 0; rank < 8; rank++) {
+      const mode: Fresh = { ...challenge(i, rank), set: 'bell-1' }
+      const table = tableFor(mode)
+      assert.equal(table.target, row.targets[rank])
+      assert.deepEqual(
+        table.deck.map((c) => c.printKey),
+        row.order
+      )
+      const moves = guideFor(mode)
+      assert.deepEqual(moves, row.guide.slice(0, moves.length))
+      assert.equal(outcome(table, replay(table, moves).at(-1)!), 'won')
+    }
+    const mode: Fresh = {
+      ...challenge(i, 3),
+      kind: 'journey',
+      set: 'bell-1',
+      order: [(i + 1) % firstOrders.length, (i + 2) % firstOrders.length, i],
+      picks: [i % 3, 1],
+    }
+    const save = { mode, moves: guideFor(mode) }
+    assert.deepEqual(restore(JSON.stringify(save)), save)
+    const t = tableFor(mode)
+    assert.equal(outcome(t, replay(t, save.moves).at(-1)!), 'won')
+  }
+})
+
+test('Mistaken identity, Slip the lock and Raise a scene work independently of personal tricks', () => {
+  const t = tableFor(challenge(0))
+  t.deck = ['C31', 'C13', 'C09', 'C04', 'C01', 'C05'].map((key, id) => {
+    const member = cast.find((c) => c.key === key)!
+    return { ...member, printKey: member.key, id }
+  })
+  const [dame, lark] = t.deck
+  assert.ok(fits(dame!, lark!))
+  assert.ok(!fits({ ...dame!, power: null }, lark!))
+  const s = initial(t)
+  assert.equal(quote(t, s, 0, 1), 9)
+  t.audits[0] = 'Violet'
+  s.reissued.push(2)
+  assert.equal(quote(t, s, 2, 5), 5)
+  assert.match(wording(t.deck[2]!, ['Spent']), /Bell bonus active/)
+  t.audits[0] = 'Moon'
+  assert.equal(quote(t, s, 2, 5), 3)
+  assert.equal(quote(t, s, 4, 3), 12)
+  assert.equal(reserveQuote(t, s, 4, 3), 16)
+  const withoutShared = structuredClone(t)
+  withoutShared.deck[3]!.power = null
+  assert.equal(reserveQuote(withoutShared, s, 4, 3), 12)
 })
