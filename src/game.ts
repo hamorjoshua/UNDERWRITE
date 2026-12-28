@@ -14,6 +14,9 @@ export interface State {
   picks: number
   reissued: number[]
   reserve: number[]
+  // During audit the replacement is the actual paying backer. The
+  // original waits in sidelined until every other gap has been resolved.
+  returning: Partial<Record<number, number>>
   insurance: Record<number, number>
   emergency: number[]
   premium: number
@@ -38,6 +41,7 @@ export function initial(_t: Table): State {
     picks: 0,
     reissued: [],
     reserve: [],
+    returning: {},
     insurance: {},
     emergency: [],
     premium: 0,
@@ -68,6 +72,12 @@ export function fits(ward: Card, backer: Card) {
   if (clauses(ward).some((c) => c.accepts?.({ ward, backer }))) return true
   if (clauses(backer).some((c) => c.covers?.({ ward, backer }))) return true
   return backer.value > ward.value && match(ward, backer)
+}
+// A named substitute is tied up in advance. It needs a match OR
+// sufficient face value. Same-audit repairs still have the usual terms.
+export function canReserve(t: Table, ward: Card, sub: Card, risk: Trait) {
+  if (bears(sub, risk)) return false
+  return t.edition === 4 ? sub.value >= ward.value || match(ward, sub) : sub.value > ward.value
 }
 export const score = (_t: Table, s: State) => s.payout
 export function outcome(t: Table, s: State) {
@@ -109,7 +119,7 @@ export function legal(t: Table, s: State): Move[] {
         if (!bears(cards[backer]!, audit)) continue
         for (const id of s.purse) {
           const c = cards[id]!
-          if (c.value > cards[ward]!.value && !bears(c, audit)) moves.push(['standby', ward, id])
+          if (canReserve(t, cards[ward]!, c, audit)) moves.push(['standby', ward, id])
         }
       }
       // If all free cards are incompatible and every open pledge has
@@ -184,8 +194,15 @@ function pay(t: Table, s: State) {
     s.payout += payment
   }
   s.last = { ...s.bonds }
-  // A reserve covers just this statement. Release it and return the ward
-  // to the purse, so a player can write a permanent replacement next pick.
+  // Keep the paying substitute on the statement and in the history
+  // for consecutive-payment effects. Only then reinstate the old row.
+  for (const key of Object.keys(s.returning)) {
+    const ward = Number(key)
+    s.purse.push(s.bonds[ward]!)
+    s.bonds[ward] = take(s.sidelined, s.returning[ward]!)
+  }
+  s.returning = {}
+  // Shelter and earlier reserves release both cards.
   for (const id of s.emergency) {
     s.purse.push(id, s.bonds[id]!)
     delete s.bonds[id]
@@ -219,7 +236,8 @@ function settle(t: Table, s: State) {
         s.bonds[ward] = take(s.reserve, sub)
         delete s.insurance[ward]
         s.locked.push(ward)
-        s.emergency.push(ward)
+        if (t.edition === 4) s.returning[ward] = backer
+        else s.emergency.push(ward)
         s.repairs.push(ward)
       }
     }
@@ -234,6 +252,7 @@ export function play(t: Table, state: State, m: Move): State {
     bonds: { ...state.bonds },
     reissued: [...state.reissued],
     reserve: [...state.reserve],
+    returning: { ...state.returning },
     insurance: { ...state.insurance },
     emergency: [...state.emergency],
     sidelined: [...state.sidelined],

@@ -17,7 +17,7 @@ import { visible } from './previous.ts'
 
 // Only this loop has the unexposed cards. The policy gets a fresh projection
 // on each decision. It does not receive the seed, guide or target.
-export function plan(t: Table, policy: number | null) {
+export function plan(t: Table, policy: number | null, allowReserve = true) {
   // A null policy removes all random variation for the deterministic check.
   const r = policy === null ? () => 0.5 : random(policy)
   let state = initial(t),
@@ -25,7 +25,7 @@ export function plan(t: Table, policy: number | null) {
   const moves: Move[] = []
   while (outcome(t, state) === 'playing') {
     const open = visible(t, state)
-    const m = choose({ ...open, target: Infinity }, state, r)
+    const m = choose({ ...open, target: Infinity }, state, r, allowReserve)
     if (!m || moves.length > 240) throw Error('Unresolved decision')
     state = play(t, state, m)
     moves.push(m)
@@ -45,7 +45,13 @@ function portfolio(t: Table, s: State) {
     if (backer === null) continue
     const exposed = bears(t.deck[backer]!, risk)
     const payment = sub === undefined ? quote(t, s, ward, backer) : reserveQuote(t, s, ward, sub)
-    if (sub !== undefined || s.emergency.includes(ward)) v += payment
+    const original = s.returning[ward] ?? backer
+    if (t.edition === 4 && (sub !== undefined || s.returning[ward] !== undefined)) {
+      // Price the substitute now and the restored pair under the next
+      // public risk. An expiring contract has no continuation value.
+      v += payment
+      if (later) v += (bears(t.deck[original]!, later) ? 0.18 : 0.66) * t.deck[ward]!.value
+    } else if (sub !== undefined || s.emergency.includes(ward)) v += payment
     else {
       v += exposed ? 0.13 * payment : payment
       if (later && !bears(t.deck[backer]!, later)) v += 0.66 * payment
@@ -54,16 +60,17 @@ function portfolio(t: Table, s: State) {
   }
   return v
 }
-function bestPledge(t: Table, s: State) {
+function bestPledge(t: Table, s: State, allowReserve: boolean) {
   let best = -Infinity
   for (const m of legal(t, s)) {
+    if (!allowReserve && m[0] === 'standby') continue
     if (m[0] === 'reissue' || m[0] === 'release' || m[0] === 'salvage' || m[0] === 'redeem') continue
     best = Math.max(best, portfolio(t, play(t, s, m)))
   }
   return best
 }
-export function choose(t: Table, s: State, r: () => number) {
-  const options = legal(t, s)
+export function choose(t: Table, s: State, r: () => number, allowReserve = true) {
+  const options = legal(t, s).filter((m) => allowReserve || m[0] !== 'standby')
   if (options.length === 1) return options[0]!
   let best = -Infinity,
     winner = options[0]!
@@ -79,7 +86,7 @@ export function choose(t: Table, s: State, r: () => number) {
       m[0] === 'redeem' ||
       m[0] === 'salvage'
     ) {
-      v = bestPledge(t, next)
+      v = bestPledge(t, next, allowReserve)
       if (m[0] === 'buy') v += t.deck[m[1]]!.value * 0.16
       else v -= 0.45
     } else if (next.stage === 'audit' || next.stage === 'repair') {

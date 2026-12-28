@@ -100,7 +100,7 @@ export type Card = {
   extra?: Power[]
 }
 export type Table = {
-  edition?: 1 | 2 | 3
+  edition?: 1 | 2 | 3 | 4
   live?: boolean
   revised?: boolean
   deck: Card[]

@@ -118,7 +118,7 @@ function startNew(kind: 'challenge' | 'journey' | 'single') {
       ? { kind, index: practice, enabled }
       : kind === 'challenge'
         ? challenge(draw(1, avoid)[0]!, rank)
-        : { kind, edition: 3, rank, order: draw(3, avoid), picks: [] }
+        : { kind, edition: 4, rank, order: draw(3, avoid), picks: [] }
   change({ mode, moves: [] })
 }
 function askReplace(kind: 'challenge' | 'journey' | 'single') {
@@ -184,7 +184,13 @@ function toolbar() {
 function modeLabel(mode: Mode) {
   if (fresh(mode))
     return (
-      (mode.edition === 1 ? 'First edition · ' : mode.edition === 2 ? 'Second edition · ' : '') +
+      (mode.edition === 1
+        ? 'First edition · '
+        : mode.edition === 2
+          ? 'Second edition · '
+          : mode.edition === 3
+            ? 'Third edition · '
+            : '') +
       (mode.kind === 'journey' ? 'Run ' + (mode.picks.length + 1) + '/3 · ' : '') +
       'Rank ' +
       (rankOf(mode) + 1)

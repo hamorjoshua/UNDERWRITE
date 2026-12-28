@@ -20,7 +20,7 @@ import {
   replay,
   type Mode,
 } from './session.ts'
-import { bonds, fits, bears } from './game.ts'
+import { bonds, fits, bears, canReserve } from './game.ts'
 const powers = registered.slice(0, 6)
 function conserve(t: Table, s: State) {
   if (t.revised) {
@@ -30,7 +30,24 @@ function conserve(t: Table, s: State) {
       const ward = Number(key),
         audit = t.audits[s.auditsPaid]!
       assert.ok(bears(t.deck[s.bonds[ward]!]!, audit))
-      assert.ok(!bears(t.deck[s.insurance[ward]!]!, audit))
+      assert.ok(canReserve(t, t.deck[ward]!, t.deck[s.insurance[ward]!]!, audit))
+    }
+  }
+  // A statement names the payer, even when the ledger already shows
+  // the original backer who was barred for this audit.
+  if (s.stage === 'statement') {
+    const audit = t.audits[s.auditsPaid - 1]!
+    assert.deepEqual(s.returning, {})
+    for (const { ward, backer } of s.statement) {
+      assert.ok(!bears(t.deck[backer]!, audit))
+      assert.equal(s.last[ward], backer)
+      const original = s.bonds[ward]
+      if (original != null && original !== backer) {
+        assert.equal(t.edition, 4)
+        assert.ok(bears(t.deck[original]!, audit))
+        assert.ok(canReserve(t, t.deck[ward]!, t.deck[backer]!, audit))
+        assert.ok(s.purse.includes(backer))
+      }
     }
   }
   const ids = [...s.reserve, ...s.purse, ...s.market, ...s.defaults, ...s.sidelined, ...s.retired]
@@ -38,13 +55,17 @@ function conserve(t: Table, s: State) {
     ids.push(ward)
     if (backer !== null) {
       ids.push(backer)
-      assert.ok(
-        s.emergency.includes(ward)
-          ? t.deck[backer]!.value > t.deck[ward]!.value
-          : fits(t.deck[ward]!, t.deck[backer]!)
-      )
-      if (s.stage === 'statement' || s.stage === 'audit')
-        assert.ok(!bears(t.deck[backer]!, t.audits[s.auditsPaid - Number(s.stage === 'statement')]!))
+      const original = s.returning[ward]
+      if (original !== undefined) {
+        assert.equal(s.stage, 'audit')
+        assert.ok(s.locked.includes(ward) && s.sidelined.includes(original))
+        assert.ok(bears(t.deck[original]!, t.audits[s.auditsPaid]!))
+        assert.ok(fits(t.deck[ward]!, t.deck[original]!))
+        assert.ok(canReserve(t, t.deck[ward]!, t.deck[backer]!, t.audits[s.auditsPaid]!))
+      } else if (s.emergency.includes(ward)) assert.ok(t.deck[backer]!.value > t.deck[ward]!.value)
+      else assert.ok(fits(t.deck[ward]!, t.deck[backer]!))
+      if (s.stage === 'audit') assert.ok(!bears(t.deck[backer]!, t.audits[s.auditsPaid]!))
+      if (s.stage === 'statement') assert.ok(s.statement.some((row) => row.ward === ward))
     }
   }
   assert.deepEqual(
@@ -152,15 +173,16 @@ test('all 192 shuffles have printed winners at all eight ranks and every guide d
   const seen = new Set<string>()
   for (const [id, row] of catalogue.entries()) {
     const t = tableFor(challenge(id))
-    assert.equal(t.edition, 3)
+    assert.equal(t.edition, 4)
     assert.ok(t.live && t.deck.every((c) => c.power))
     seen.add(JSON.stringify(t.deck))
+    assert.equal(row[0], id + 1, 'Do not discard a deal based on the winning policy')
     assert.equal(row.length, 10)
     const targets = row.slice(2)
     assert.ok(targets.every((v, i) => v > 0 && (!i || v > targets[i - 1]!)))
     // Remove effects without changing any face, target or draw order. The guided
     // line must become illegal or fall short even at the easiest target.
-    const plain = { ...t, deck: t.deck.map((c) => ({ ...c, power: null })) }
+    const plain = { ...t, deck: t.deck.map((c) => ({ ...c, power: null, extra: [] })) }
     let state = initial(plain)
     for (const m of guideFor(challenge(id, 7))) {
       if (!legal(plain, state).some((x) => same(m, x))) break
@@ -205,7 +227,7 @@ test('the bag deals without replacement and protects adjacent runs across a refi
 test('reward offers vary, stack without erasing print, and survive save and resume', () => {
   const options = new Set<string>()
   for (let i = 0; i < 4; i++) {
-    const start: Fresh = { edition: 3, kind: 'journey', rank: 4, order: [i, i + 29, i + 71], picks: [] }
+    const start: Fresh = { edition: 4, kind: 'journey', rank: 4, order: [i, i + 29, i + 71], picks: [] }
     options.add(JSON.stringify(offers(start)))
     for (const a of [0, 1, 2])
       for (const b of [0, 1, 2]) {
@@ -231,7 +253,7 @@ test('reward offers vary, stack without erasing print, and survive save and resu
       }
   }
   assert.equal(options.size, 4)
-  const mode = { edition: 3, kind: 'journey', rank: 0, order: [0, 1, 2], picks: [] }
+  const mode = { edition: 4, kind: 'journey', rank: 0, order: [0, 1, 2], picks: [] }
   for (const update of [{ order: [0, 1, 1] }, { picks: [0, 3] }, { rank: 8 }, { order: [0, -1, 2] }]) {
     assert.equal(restore(JSON.stringify({ mode: { ...mode, ...update }, moves: [] })), null)
   }
@@ -269,8 +291,8 @@ test('hidden cards cannot affect the first choice or enter the planning table', 
   assert.equal(open.deck.filter(Boolean).length, count)
   assert.deepEqual(choose(open, start, random(419)), choose(visible(hidden, start), start, random(419)))
 })
-test('both earlier editions reproduce their hardest guides for every saved shuffle', () => {
-  for (const version of [1, 2] as const)
+test('all three earlier editions reproduce their hardest guides for every saved shuffle', () => {
+  for (const version of [1, 2, 3] as const)
     for (let i = 0; i < 192; i++) {
       const mode = challenge(i, 7, version),
         t = tableFor(mode)

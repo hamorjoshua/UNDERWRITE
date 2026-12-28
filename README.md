@@ -1,8 +1,10 @@
 # Underwrite
 
-Buy a card, choose a ward and find a backer. Moving a backer exposes its old ward. Guild can cover a more valuable ward in the same color. A ward with Accord can take an equal backer in another color. Every third purchase brings an audit.
+Buy a card, then **pledge**, **reserve** or **settle**. A pledge pairs a ward with a backer. Moving that backer exposes its old ward. Every third purchase brings an audit.
 
-Reserve a replacement before an embargo or keep Shelter free to cover a lower ward for one audit. The repair panel keeps the exposed card beside the alternatives and the payments at stake. Reissue can bring a defaulted card back once. Reach the target by the fourth audit.
+When the next audit threatens a backer, reserve a free card for that ward. The substitute must survive the audit and either match a trait or be worth at least as much as the ward. Both the pledge and the substitute are locked. After payment, the original backer returns and the substitute is free.
+
+Settlement pays face value now and retires the ward. Default loses the ward and its future payments until recovery. Reach the target by the fourth audit.
 
 ## Play
 
@@ -10,7 +12,7 @@ A new game draws from **192 verified shuffles**. Every card carries text. Choose
 
 **New run** draws three different shuffles. Pick one of three extra abilities after each of the first two wins. The ability follows its serial number in subsequent deals alongside the usual print. Rank rises by two per stage, capped at 8. A loss ends the run.
 
-**Practice** retains the original eight fixed puzzles, optional inscriptions and full undo. Existing saves marked **First edition** or **Second edition** keep their cards, rules, rewards and targets. A new ranked deal or run uses the third edition. A single deal, a run, a practice puzzle and a legacy run each have their own local save.
+**Practice** retains the original eight fixed puzzles, optional inscriptions and full undo. New ranked deals and runs use the fourth edition. Saves from the first three editions keep their cards, rules, rewards, targets and guides. A single deal, a run, a practice puzzle and a legacy run each have their own local save.
 
 See [design and balance tests](DESIGN.md) for the rules, measurements and limitations.
 
@@ -23,7 +25,8 @@ Node 22.18 or newer.
 | `npm ci` | Installs what the build needs |
 | `npm run dev` | Serves the game while it is being worked on, without the offline parts |
 | `npm test` | Replays the guides at all eight ranks and runs the rule, save and frame tests |
-| `node scripts/benchmark.ts` | Compares editions, planners and the effect of reading card text |
+| `node scripts/benchmark.ts` | Compares play with and without reserving, and tests the effect of card text |
+| `node scripts/benchmark.ts 5 192 10001` | Tests the same rules on 192 consecutive deals outside the catalogue |
 | `npm run frame -- check` | Verifies the shared frame is unchanged |
 | `npm run build` | Checks the types and builds into `dist/` |
 | `npm run preview` | Serves that build, offline parts included |
@@ -33,7 +36,7 @@ Anything merged into `main` is tested, built and published at <https://hamorjosh
 ## Maintenance
 
 - `src/cards.ts` defines the abilities. `src/stock.ts` fixes the print run and shuffling algorithm. `src/deals.ts` supplies the original templates and studies.
-- `src/planner.ts` makes decisions on visible information. `scripts/rank.ts` generates `src/catalogue.ts` offline. The first edition uses `src/previous.ts` and `src/original.ts`. The second catalogue lives in `src/second.ts`. Both use the archived card text. Keep previous print runs and catalogue indices stable when extending the card pool so old saves replay correctly.
+- `src/planner.ts` makes decisions on visible information. `scripts/rank.ts` generates `src/catalogue.ts` offline. The first edition uses `src/previous.ts` and `src/original.ts`. The second and third catalogues live in `src/second.ts` and `src/third.ts`. The current generator fixes all targets in `scripts/calibrate.ts` before looking for a demonstration. Keep previous print runs and catalogue indices stable when extending the card pool so old saves replay correctly.
 - `src/session.ts` deals cards, offers rewards and validates saves. `src/game.ts` lists and applies legal moves.
 - `src/main.ts` handles play, guides, saves and menus. The table and card movement live in `src/view.ts`, `src/pieces.ts`, `src/style.css` and `src/motion.ts`.
 - The [shared frame](src/frame/README.md) handles installation, updates, safe areas and offline assets. The game keeps its own saves under `underwrite:v1:` on the shared origin.
