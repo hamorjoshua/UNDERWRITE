@@ -40,7 +40,14 @@ export function explain(t: Table, _s: State, m: Move): string {
     case 'hold':
       return 'No available contract · close without payment'
     case 'standby':
-      return 'Reserve ' + card(m[2]) + ' for ' + card(m[1]) + ' at the next audit'
+      return (
+        'Reserve ' +
+        card(m[2]) +
+        ' for ' +
+        card(m[1]) +
+        ' at the next audit' +
+        (t.edition === 4 ? '. ' + card(_s.bonds[m[1]]!) + ' resumes after payment.' : '')
+      )
     case 'bridge':
       return 'Shelter ' + card(m[1]) + ' with ' + card(m[2]) + ' for this audit only'
     case 'reissue':
@@ -76,11 +83,18 @@ export function rules(t: Table) {
     'Tap a market card to read it, then acquire it. Select a free card or existing guarantor to make it a ward. Tap a highlighted higher card of matching color or emblem to back it. Inscriptions change the terms.',
     'Every third purchase brings an audit. Backers bearing the named trait are sidelined, including potential replacements. Covered wards still pay even if they bear the trait. The next two risks are public.',
     'Moving either guarantor exposes its old ward. Tap a gap to repair that row, then choose a highlighted backer. A repaired pair is locked for this chain. A new chain starts at the audit.',
-    t.revised
-      ? 'Reserve a higher free card for a ward whose backer will sit out. It must survive the next audit. No matching trait is needed. The bond locks until the reserve steps in. After the payout both return to the purse. A pick with no contract can close for zero.'
-      : 'Instead of a new pledge, commit a free card as a reserve. It can cover any lower ward during the audit unless barred. Emergency pairs return to the purse after payment. Each safe unused reserve earns 2 if a pledge survives.',
+    t.edition === 4
+      ? 'Reserve before the audit to keep a threatened guarantee. Choose a free substitute that survives the embargo and either matches the ward’s color or emblem, or is worth at least as much. The pledge and substitute lock until payment. A pick with no available contract can close for zero.'
+      : t.revised
+        ? 'Reserve a higher free card for a ward whose backer will sit out. It must survive the next audit. No matching trait is needed. The bond locks until the reserve steps in. After the payout both return to the purse. A pick with no contract can close for zero.'
+        : 'Instead of a new pledge, commit a free card as a reserve. It can cover any lower ward during the audit unless barred. Emergency pairs return to the purse after payment. Each safe unused reserve earns 2 if a pledge survives.',
     'Or settle a covered ward early for face value. It retires and its backer returns to the purse. Default pays nothing. To redeem a default, select it and offer an eligible replacement.',
-    ...(t.edition === 3
+    ...(t.edition === 4
+      ? [
+          'The substitute backs the ward for this payment. It then returns to the purse and the original backer resumes the guarantee. The statement records who actually backed each payment. An unused reserve earns nothing.',
+        ]
+      : []),
+    ...(t.edition === 3 || t.edition === 4
       ? [
           'Reissue returns its own card from default once as an adjustment. Shelter can cover a lower ward across traits from the purse for one audit. Both cards return to the purse. A barred card still sits out.',
         ]
@@ -139,6 +153,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
           hint(String(ids.length))
         )
       : ''
+  const atRisk = t.edition === 4 ? [...new Set(moves.flatMap((m) => (m[0] === 'standby' ? [m[1]] : [])))] : []
   const riskStrip = risk
     ? '<div class="risk-strip">' +
       tag('Audit ' + (s.auditsPaid + 1) + ' · Pick ' + (s.auditsPaid * 3 + 3)) +
@@ -153,7 +168,27 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
           tag('Statement ' + s.auditsPaid + ' · ' + t.audits[s.auditsPaid - 1]),
           '<b>+' + (s.premium + s.statement.reduce((n, r) => n + r.payment, 0)) + '</b>'
         ) +
-        s.statement.map((p) => row(full(t.deck[p.ward]!), '<strong>+' + p.payment + '</strong>')).join('') +
+        s.statement
+          .map((p) => {
+            const original = s.bonds[p.ward]
+            const reinstated = t.edition === 4 && original != null && original !== p.backer
+            return row(
+              '<span>' +
+                full(t.deck[p.ward]!) +
+                (reinstated
+                  ? hint(
+                      'Reserve ' +
+                        serial(t.deck[p.backer]!) +
+                        ' paid · ' +
+                        serial(t.deck[original]!) +
+                        ' resumes'
+                    )
+                  : '') +
+                '</span>',
+              '<strong>+' + p.payment + '</strong>'
+            )
+          })
+          .join('') +
         (s.premium ? row('Unused reserves', '+' + s.premium) : '') +
         '</div>'
       : ''
@@ -190,7 +225,10 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
           ) +
           '<i></i><strong>' +
           (backer === null ? '—' : '+' + payment) +
-          '</strong></div>' +
+          '</strong>' +
+          (atRisk.includes(ward) ? choose('c' + ward, 'Reserve', 'protect') : '') +
+          (s.returning[ward] !== undefined ? hint(serial(t.deck[s.returning[ward]!]!) + ' resumes') : '') +
+          '</div>' +
           card(ward) +
           '</div>'
         )
@@ -296,19 +334,26 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
       'soft'
     )
     const substitutes = moves.flatMap((m) => {
-      if (m[0] !== 'standby' || (m[1] !== id && m[2] !== id)) return []
+      if (m[0] !== 'standby' || (m[1] !== id && m[2] !== id && !(t.edition === 4 && s.bonds[m[1]] === id)))
+        return []
       const [, ward, sub] = m
-      const words = ward === id ? 'Reserve ' + full(t.deck[sub]!) : 'Reserve for ' + full(t.deck[ward]!)
+      const words = sub === id ? 'Reserve for ' + full(t.deck[ward]!) : 'Reserve ' + full(t.deck[sub]!)
+      const after = t.edition === 4 ? ' · ' + serial(t.deck[s.bonds[ward]!]!) + ' resumes' : ' once'
       return [
         commit(
           moves,
           m,
-          words + hint('Locks until ' + risk + ' · +' + reserveQuote(t, s, ward, sub) + ' once'),
+          words + hint('Locks until ' + risk + ' · +' + reserveQuote(t, s, ward, sub) + after),
           'soft'
         ),
       ]
     })
-    const standby = substitutes.length ? '<div class="cover-list">' + substitutes.join('') + '</div>' : ''
+    const standby = substitutes.length
+      ? (t.edition === 4 ? hint('Keep the guarantee · lock a substitute for one audit.') : '') +
+        '<div class="cover-list">' +
+        substitutes.join('') +
+        '</div>'
+      : ''
     const locked = rows.find(
       (r) => s.insurance[r.ward] !== undefined && [r.ward, r.backer, s.insurance[r.ward]].includes(id)
     )
@@ -318,7 +363,8 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
             full(t.deck[s.insurance[locked.ward]!]!) +
             ' will back ' +
             full(t.deck[locked.ward]!) +
-            ' for one audit.'
+            ' for one audit.' +
+            (t.edition === 4 ? ' The original backer resumes.' : '')
         )
       : ''
     const settle = action('settle', 'Settle now +' + c.value)
@@ -364,6 +410,20 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
   if (pass && !dock) dock = commit(moves, pass, 'Pass this pick', 'soft')
   const hold = moves.find((m) => m[0] === 'hold')
   if (hold && !dock) dock = commit(moves, hold, 'No contract available · close for 0', 'soft')
+  if (!dock && atRisk.length)
+    dock =
+      tag('Reserve to keep a guarantee') +
+      '<div class="cover-list">' +
+      atRisk
+        .map((ward) =>
+          choose(
+            'c' + ward,
+            full(t.deck[ward]!) + hint('Backer ' + serial(t.deck[s.bonds[ward]!]!) + ' sits out'),
+            'soft'
+          )
+        )
+        .join('') +
+      '</div>'
   if (!dock && s.stage === 'pledge')
     dock = hint('Tap a card. A higher backer must match its color or emblem unless its text allows more.')
   if (s.stage === 'statement' && !ended) dock = commit(moves, moves[0]!, 'Next acquisition')

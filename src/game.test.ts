@@ -240,3 +240,82 @@ test('Reissue spends the adjustment and cannot rescue the same serial twice', ()
   assert.deepEqual(back.defaults, [])
   assert.ok(!legal(t, { ...s, reissued: back.reissued }).some((m) => m[0] === 'reissue'))
 })
+
+test('reserving accepts a match or enough face value, but never a barred substitute', () => {
+  const t = { ...liveTable(), edition: 4 as const }
+  const s = initial(t)
+  s.stage = 'pledge'
+  s.picks = 3
+  s.purse = [2, 3, 4]
+  s.bonds = { 1: 0 }
+  t.deck[2]!.value = 2
+  t.deck[4]!.color = 'Red'
+  const options = () => legal(t, s).filter((m) => m[0] === 'standby')
+  assert.deepEqual(options(), [['standby', 1, 2]])
+  t.deck[3]!.value = 4
+  assert.deepEqual(options(), [
+    ['standby', 1, 2],
+    ['standby', 1, 3],
+  ])
+  const paid = play(t, s, ['standby', 1, 2])
+  assert.equal(paid.stage, 'statement')
+  assert.equal(paid.premium, 0)
+  assert.match(scene(t, paid, legal(t, paid), '').body, /Reserve #03 paid · #01 resumes/)
+  assert.deepEqual(paid.statement, [{ ward: 1, backer: 2, payment: 4 }])
+  assert.equal(paid.last[1], 2)
+  assert.deepEqual(paid.bonds, { 1: 0 })
+  assert.ok(paid.purse.includes(2))
+  assert.deepEqual(s.purse, [2, 3, 4])
+})
+
+test('reserve locks both cards through other repairs, then restores the original for the next audit', () => {
+  const t = { ...liveTable(), edition: 4 as const }
+  Object.assign(t.deck[4]!, { color: 'Red', emblem: 'Key' })
+  const s = initial(t)
+  s.stage = 'pledge'
+  s.picks = 2
+  t.deck[6]!.color = 'Green'
+  s.purse = [2, 5]
+  s.bonds = { 1: 0, 3: 4 }
+  s.market = [6, 7, 8, 9]
+  const booked = play(t, s, ['standby', 1, 2])
+  assert.deepEqual(booked.reserve, [2])
+  const next = play(t, booked, ['buy', 6])
+  assert.ok(
+    !legal(t, next).some((m) => (m[0] === 'settle' || m[0] === 'release' || m[0] === 'standby') && m[1] === 1)
+  )
+  assert.ok(!legal(t, next).some((m) => m[0] === 'secure' && [0, 2].some((id) => m[1] === id || m[2] === id)))
+  assert.ok(legal(t, next).some((m) => m.join() === 'secure,5,6'))
+  const gap = play(t, next, ['secure', 5, 6])
+  assert.equal(gap.stage, 'audit')
+  assert.deepEqual(gap.returning, { 1: 0 })
+  assert.deepEqual(gap.sidelined, [0, 4])
+  assert.deepEqual(gap.bonds, { 1: 2, 3: null, 5: 6 })
+  // The Blue Leaf 5 could ordinarily cover the Blue Key 2, but is locked.
+  assert.deepEqual(legal(t, gap), [['default', 3]])
+  const paid = play(t, gap, ['default', 3])
+  assert.deepEqual(paid.bonds, { 1: 0, 5: 6 })
+  assert.equal(paid.last[1], 2)
+  assert.deepEqual(paid.returning, {})
+  let again = paid
+  const moves: Move[] = [
+    ['next'],
+    ['buy', 7],
+    ['settle', 5],
+    ['buy', 8],
+    ['secure', 8, 6],
+    ['buy', 9],
+    ['settle', 8],
+  ]
+  for (const m of moves) {
+    assert.ok(
+      legal(t, again).some((a) => a.join() === m.join()),
+      m.join()
+    )
+    again = play(t, again, m)
+  }
+  assert.deepEqual(
+    again.statement.find((r) => r.ward === 1),
+    { ward: 1, backer: 0, payment: 4 }
+  )
+})

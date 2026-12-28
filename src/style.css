@@ -791,3 +791,16 @@ dialog::backdrop {
     letter-spacing: 0.015em;
   }
 }
+
+.bond .protect {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  min-height: 44px;
+  font-size: 13px;
+  padding: 4px 1px;
+  background: #f2ead2;
+  border: 1px solid currentColor;
+  color: #71452b;
+  font-weight: 700;
+}

@@ -1,3 +1,4 @@
+import { third } from './third.ts'
 import { powers, rewards, transfers, trade, type Power, type Table, type Inscription } from './cards.ts'
 import { second } from './second.ts'
 import { original } from './original.ts'
@@ -10,7 +11,7 @@ import { initial, legal, outcome, play, type State, type Move } from './game.ts'
 
 // The old single and run formats stay readable as practice saves.
 export type Fresh = {
-  edition: 1 | 2 | 3
+  edition: 1 | 2 | 3 | 4
   kind: 'challenge' | 'journey'
   rank: number
   order: number[]
@@ -37,8 +38,9 @@ export function fresh(m: Mode): m is Fresh {
   return m.kind === 'challenge' || m.kind === 'journey'
 }
 export const rankOf = (m: Fresh) => Math.min(7, m.rank + m.picks.length * 2)
-const bank = (m: Fresh) => (m.edition === 1 ? original : m.edition === 2 ? second : catalogue)
-export const challenge = (id: number, rank = 0, edition: 1 | 2 | 3 = 3): Fresh => ({
+const bank = (m: Fresh) =>
+  m.edition === 1 ? original : m.edition === 2 ? second : m.edition === 3 ? third : catalogue
+export const challenge = (id: number, rank = 0, edition: 1 | 2 | 3 | 4 = 4): Fresh => ({
   edition,
   kind: 'challenge',
   rank,
@@ -163,7 +165,7 @@ function validMode(m: Mode) {
   if (fresh(m)) {
     const count = m.kind === 'journey' ? 3 : 1
     return (
-      (m.edition === 1 || m.edition === 2 || m.edition === 3) &&
+      (m.edition === 1 || m.edition === 2 || m.edition === 3 || m.edition === 4) &&
       Number.isInteger(m.rank) &&
       m.rank >= 0 &&
       m.rank < 8 &&
