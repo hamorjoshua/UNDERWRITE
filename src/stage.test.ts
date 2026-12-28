@@ -70,7 +70,7 @@ test('after payment the original pair returns and the next watch applies', () =>
 test('repairs highlight legal cover for the focused gap and the last bell ends all forecasts', () => {
   const { body, dock } = position(5, 28).view()
   assert.ok(body.includes(icon('Bell') + 'Now'))
-  assert.match(body, /Last bell/)
+  assert.match(body, /Next ban<\/span><b>None/)
   assert.match(body, /Sister Rue needs cover\. <b>5 crowns at risk\./)
   assert.deepEqual(matches(body), [7])
   assert.match(dock!, /Decoy · Rose-of-May/)
