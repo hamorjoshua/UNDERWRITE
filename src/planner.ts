@@ -57,7 +57,7 @@ function portfolio(t: Table, s: State) {
 function bestPledge(t: Table, s: State) {
   let best = -Infinity
   for (const m of legal(t, s)) {
-    if (m[0] === 'release' || m[0] === 'salvage' || m[0] === 'redeem') continue
+    if (m[0] === 'reissue' || m[0] === 'release' || m[0] === 'salvage' || m[0] === 'redeem') continue
     best = Math.max(best, portfolio(t, play(t, s, m)))
   }
   return best
@@ -72,7 +72,13 @@ export function choose(t: Table, s: State, r: () => number) {
     let v = portfolio(t, next)
     // The visible stock ends at the market. Simulated purchases cannot
     // refill it. Compare a new contract after each available purchase.
-    if (m[0] === 'buy' || m[0] === 'release' || m[0] === 'redeem' || m[0] === 'salvage') {
+    if (
+      m[0] === 'buy' ||
+      m[0] === 'reissue' ||
+      m[0] === 'release' ||
+      m[0] === 'redeem' ||
+      m[0] === 'salvage'
+    ) {
       v = bestPledge(t, next)
       if (m[0] === 'buy') v += t.deck[m[1]]!.value * 0.16
       else v -= 0.45

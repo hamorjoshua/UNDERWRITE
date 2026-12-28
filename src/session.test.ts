@@ -3,7 +3,7 @@ import { choose } from './planner.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { deals } from './deals.ts'
-import { powers as registered, type Table } from './cards.ts'
+import { book, powers as registered, type Table } from './cards.ts'
 import { initial, play, legal, outcome, score, type State } from './game.ts'
 import { catalogue } from './catalogue.ts'
 import { random } from './stock.ts'
@@ -142,11 +142,17 @@ test('seeded legal play conserves physical cards and terminates, even with inscr
   assert.ok(seen.size >= 8)
 })
 
+test('most printed effects change something beyond the score', () => {
+  const keys = new Set(['text', 'value', 'legacy', 'pays'])
+  const scoring = Object.values(book).filter((entry) => Object.keys(entry).every((k) => keys.has(k)))
+  assert.ok(scoring.length <= 2)
+})
 test('all 192 shuffles have printed winners at all eight ranks and every guide depends on card text', () => {
   assert.equal(catalogue.length, 192)
   const seen = new Set<string>()
   for (const [id, row] of catalogue.entries()) {
     const t = tableFor(challenge(id))
+    assert.equal(t.edition, 3)
     assert.ok(t.live && t.deck.every((c) => c.power))
     seen.add(JSON.stringify(t.deck))
     assert.equal(row.length, 10)
@@ -165,7 +171,17 @@ test('all 192 shuffles have printed winners at all eight ranks and every guide d
       const mode = challenge(id, rank)
       const table = tableFor(mode)
       assert.equal(table.target, targets[rank])
-      const result = replay(table, guideFor(mode))
+      const guide = guideFor(mode)
+      const result = replay(table, guide)
+      if (rank === 7) {
+        // At the very same position, removing the print must actually
+        // remove a chosen move. A smaller score alone cannot pass this test.
+        const muted = { ...plain, target: Infinity }
+        assert.ok(
+          guide.some((m, i) => !legal(muted, result[i]!).some((x) => same(x, m))),
+          'No move needed the print on ' + row[0]
+        )
+      }
       if (rank === 7) for (const s of result) conserve(table, s)
       assert.equal(outcome(table, result.at(-1)!), 'won', 'Seed ' + row[0] + ', rank ' + (rank + 1))
     }
@@ -189,7 +205,7 @@ test('the bag deals without replacement and protects adjacent runs across a refi
 test('reward offers vary, stack without erasing print, and survive save and resume', () => {
   const options = new Set<string>()
   for (let i = 0; i < 4; i++) {
-    const start: Fresh = { edition: 2, kind: 'journey', rank: 4, order: [i, i + 29, i + 71], picks: [] }
+    const start: Fresh = { edition: 3, kind: 'journey', rank: 4, order: [i, i + 29, i + 71], picks: [] }
     options.add(JSON.stringify(offers(start)))
     for (const a of [0, 1, 2])
       for (const b of [0, 1, 2]) {
@@ -215,7 +231,7 @@ test('reward offers vary, stack without erasing print, and survive save and resu
       }
   }
   assert.equal(options.size, 4)
-  const mode = { edition: 2, kind: 'journey', rank: 0, order: [0, 1, 2], picks: [] }
+  const mode = { edition: 3, kind: 'journey', rank: 0, order: [0, 1, 2], picks: [] }
   for (const update of [{ order: [0, 1, 1] }, { picks: [0, 3] }, { rank: 8 }, { order: [0, -1, 2] }]) {
     assert.equal(restore(JSON.stringify({ mode: { ...mode, ...update }, moves: [] })), null)
   }
@@ -253,12 +269,13 @@ test('hidden cards cannot affect the first choice or enter the planning table', 
   assert.equal(open.deck.filter(Boolean).length, count)
   assert.deepEqual(choose(open, start, random(419)), choose(visible(hidden, start), start, random(419)))
 })
-test('the first edition still reproduces its hardest guide for every saved shuffle', () => {
-  for (let i = 0; i < 192; i++) {
-    const mode = challenge(i, 7, 1),
-      t = tableFor(mode)
-    assert.equal(outcome(t, replay(t, guideFor(mode)).at(-1)!), 'won', 'Previous shuffle ' + i)
-  }
+test('both earlier editions reproduce their hardest guides for every saved shuffle', () => {
+  for (const version of [1, 2] as const)
+    for (let i = 0; i < 192; i++) {
+      const mode = challenge(i, 7, version),
+        t = tableFor(mode)
+      assert.equal(outcome(t, replay(t, guideFor(mode)).at(-1)!), 'won', 'Previous shuffle ' + i)
+    }
 })
 test('random live decisions conserve pieces and leave their input untouched', () => {
   const roll = random(204814)

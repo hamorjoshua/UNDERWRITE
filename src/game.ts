@@ -3,6 +3,8 @@ import { clauses, take, type Card, type Face, type Table, type Trait } from './c
 export type Move =
   | ['buy' | 'release' | 'default' | 'reserve' | 'settle', number]
   | ['redeem' | 'salvage' | 'secure' | 'cover', number, number]
+  | ['reissue', number]
+  | ['bridge', number, number]
   | ['standby', ward: number, substitute: number]
   | ['pass' | 'next' | 'hold']
 export type Deal = { deck: Face[]; target: number; audits: Trait[]; guide: Move[] }
@@ -10,6 +12,7 @@ type Bonds = Record<number, number | null>
 export interface State {
   stage: 'market' | 'pledge' | 'repair' | 'audit' | 'statement'
   picks: number
+  reissued: number[]
   reserve: number[]
   insurance: Record<number, number>
   emergency: number[]
@@ -33,6 +36,7 @@ export function initial(_t: Table): State {
   return {
     stage: 'market',
     picks: 0,
+    reissued: [],
     reserve: [],
     insurance: {},
     emergency: [],
@@ -61,6 +65,7 @@ export function bears(c: Card, t: Trait) {
 const match = (a: Card, b: Card) => a.color === b.color || a.emblem === b.emblem
 export function fits(ward: Card, backer: Card) {
   if (ward.id === backer.id) return false
+  if (clauses(ward).some((c) => c.accepts?.({ ward, backer }))) return true
   if (clauses(backer).some((c) => c.covers?.({ ward, backer }))) return true
   return backer.value > ward.value && match(ward, backer)
 }
@@ -84,6 +89,9 @@ export function legal(t: Table, s: State): Move[] {
         if (fits(cards[ward]!, cards[backer]!)) moves.push(['secure', ward, backer])
     if (!s.adjusted) {
       for (const { ward } of rows) if (s.insurance[ward] === undefined) moves.push(['release', ward])
+      for (const id of s.defaults)
+        if (!s.reissued.includes(id) && clauses(cards[id]!).some((c) => c.reissue))
+          moves.push(['reissue', id])
       for (const payment of s.purse)
         for (const id of s.defaults) {
           const cost = cards[payment]!,
@@ -120,6 +128,13 @@ export function legal(t: Table, s: State): Move[] {
         for (const id of available) {
           // The embargo applies to free cards as well as existing guarantors.
           if (s.stage === 'audit' && bears(cards[id]!, t.audits[s.auditsPaid]!)) continue
+          if (
+            s.stage === 'audit' &&
+            s.purse.includes(id) &&
+            cards[id]!.value > cards[ward]!.value &&
+            clauses(cards[id]!).some((c) => c.emergency)
+          )
+            moves.push(['bridge', ward, id])
           if (fits(cards[ward]!, cards[id]!)) moves.push(['cover', ward, id])
         }
         if (s.stage === 'audit')
@@ -217,6 +232,7 @@ export function play(t: Table, state: State, m: Move): State {
     purse: [...state.purse],
     market: [...state.market],
     bonds: { ...state.bonds },
+    reissued: [...state.reissued],
     reserve: [...state.reserve],
     insurance: { ...state.insurance },
     emergency: [...state.emergency],
@@ -238,6 +254,11 @@ export function play(t: Table, state: State, m: Move): State {
     case 'next':
       s.stage = 'market'
       return s
+    case 'reissue':
+      s.reissued.push(take(s.defaults, id))
+      s.purse.push(id)
+      s.adjusted = true
+      return s
     case 'redeem':
     case 'salvage':
       s.purse.push(take(s.defaults, id))
@@ -251,13 +272,14 @@ export function play(t: Table, state: State, m: Move): State {
       s.defaults.push(id)
       s.adjusted = true
       return s
+    case 'bridge':
     case 'secure':
     case 'cover':
       if (op === 'secure') {
         detach(s, id)
         s.stage = 'repair'
       }
-      if (s.reserve.includes(other)) s.emergency.push(id)
+      if (op === 'bridge' || s.reserve.includes(other)) s.emergency.push(id)
       detach(s, other)
       s.bonds[id] = other
       s.locked.push(id)

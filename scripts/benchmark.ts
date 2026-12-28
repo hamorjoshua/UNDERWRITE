@@ -1,11 +1,13 @@
-import { generate } from '../src/stock.ts'
-import { plan } from '../src/planner.ts'
+import { generate, random } from '../src/stock.ts'
+import { plan, choose } from '../src/planner.ts'
 import { previous } from '../src/previous.ts'
-import { original } from '../src/original.ts'
+import { second } from '../src/second.ts'
+import { visible } from '../src/previous.ts'
 import { catalogue } from '../src/catalogue.ts'
 import { sample, stripped } from './measure.ts'
-import { initial, legal, play } from '../src/game.ts'
+import { initial, legal, play, outcome, type Move } from '../src/game.ts'
 
+let substitutions = 0
 const rows = catalogue.slice(0, Number(process.argv[3] ?? catalogue.length))
 const tries = Number(process.argv[2] ?? 5)
 const attempts = tries * rows.length
@@ -24,8 +26,8 @@ function record(dst: number[], row: number[], value: number) {
 for (const [index, row] of rows.entries()) {
   const t = generate(row[0]!),
     blank = stripped(t)
-  const old = original[index]!,
-    before = generate(old[0]!, true)
+  const old = second[index]!,
+    before = generate(old[0]!, 2)
   sample(t, plan(t, row[1]!).moves, row[9]!, guides)
   if (plan(before, null).peak >= old[9]!) deterministic.oldWins++
   if (plan(t, null).peak >= row[9]!) deterministic.newWins++
@@ -38,18 +40,32 @@ for (const [index, row] of rows.entries()) {
     record(read, row, live.peak)
     sample(t, live.moves, row[9]!, observed)
     record(plain, row, off.peak)
+    // Plan on a blank copy of the public position but resolve the
+    // chosen actions on live cards. If a forced fallback no longer
+    // exists, use the first legal move and report that substitution.
+    const blind: Move[] = [],
+      r = random(policy)
     let s = initial(t)
-    for (const m of off.moves) {
-      if (!legal(t, s).some((x) => x.join() === m.join())) throw Error('Illegal control')
+    while (outcome(t, s) === 'playing') {
+      const move = choose(visible(blank, s), s, r)
+      const options = legal(t, s)
+      let m = options.find((x) => x.join() === move.join())
+      if (!m) {
+        substitutions++
+        m = options[0]!
+      }
+      blind.push(m)
+      if (blind.length > 240) throw Error('Blind player stalled')
       s = play(t, s, m)
     }
-    record(unread, row, sample(t, off.moves, Infinity))
+    record(unread, row, sample(t, blind, Infinity))
   }
 }
 const rates = (xs: number[]) => xs.map((x) => Math.round((1000 * x) / attempts) / 10)
 console.log(
   JSON.stringify({
     attempts,
+    substitutions,
     read: rates(read),
     unread: rates(unread),
     plain: rates(plain),

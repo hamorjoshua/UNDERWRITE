@@ -41,6 +41,10 @@ export function explain(t: Table, _s: State, m: Move): string {
       return 'No available contract · close without payment'
     case 'standby':
       return 'Reserve ' + card(m[2]) + ' for ' + card(m[1]) + ' at the next audit'
+    case 'bridge':
+      return 'Shelter ' + card(m[1]) + ' with ' + card(m[2]) + ' for this audit only'
+    case 'reissue':
+      return 'Return ' + card(m[1]) + ' from default to the purse'
     case 'reserve':
       return 'Reserve ' + card(m[1]) + ' until the audit'
     case 'settle':
@@ -76,6 +80,11 @@ export function rules(t: Table) {
       ? 'Reserve a higher free card for a ward whose backer will sit out. It must survive the next audit. No matching trait is needed. The bond locks until the reserve steps in. After the payout both return to the purse. A pick with no contract can close for zero.'
       : 'Instead of a new pledge, commit a free card as a reserve. It can cover any lower ward during the audit unless barred. Emergency pairs return to the purse after payment. Each safe unused reserve earns 2 if a pledge survives.',
     'Or settle a covered ward early for face value. It retires and its backer returns to the purse. Default pays nothing. To redeem a default, select it and offer an eligible replacement.',
+    ...(t.edition === 3
+      ? [
+          'Reissue returns its own card from default once as an adjustment. Shelter can cover a lower ward across traits from the purse for one audit. Both cards return to the purse. A barred card still sits out.',
+        ]
+      : []),
     'Once before the pledge, you may release a backer by defaulting its ward, redeem a default or use Salvage. Collect the target by the fourth audit.',
   ]
 }
@@ -237,14 +246,17 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
           '</div>'
         : ''
     const choices = moves.flatMap((m) => {
-      if (m[0] !== 'cover' || m[1] !== id) return []
+      if ((m[0] !== 'cover' && m[0] !== 'bridge') || m[1] !== id) return []
       const sub = t.deck[m[2]]!,
         prior = source(m[2])
-      const exposure = prior
-        ? 'Opens ' + serial(t.deck[prior.ward]!)
-        : s.reserve.includes(sub.id)
-          ? 'One audit'
-          : 'Free'
+      const exposure =
+        m[0] === 'bridge'
+          ? 'Shelter · one audit'
+          : prior
+            ? 'Opens ' + serial(t.deck[prior.ward]!)
+            : s.reserve.includes(sub.id)
+              ? 'One audit'
+              : 'Free'
       const result =
         s.stage !== 'audit' && risk && bears(sub, risk) ? 'At risk' : '+' + quote(t, s, id, sub.id)
       return [commit(moves, m, full(sub) + hint(exposure + ' · ' + result), 'soft')]
@@ -312,6 +324,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
     const settle = action('settle', 'Settle now +' + c.value)
     const release = action('release', 'Default and free backer', 'warn')
 
+    const reissue = action('reissue', 'Reissue · return to purse')
     const salvage = find('salvage', id) ? choose('s' + id, 'Use Salvage', 'soft') : ''
     const eligible = can.length
       ? 'Tap a highlighted backer for ' +
@@ -324,7 +337,9 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
         ? 'Retire a highlighted card.'
         : find('redeem', id)
           ? 'Tap a highlighted card to swap it into default.'
-          : 'No ordinary redemption available.'
+          : reissue
+            ? 'Use this pick’s adjustment. Once per card.'
+            : 'No ordinary redemption available.'
       : eligible
     dock =
       row('<b>' + full(c) + '</b>', choose('clear', 'Clear', 'link-btn')) +
@@ -341,6 +356,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
       fallback +
       settle +
       release +
+      reissue +
       salvage +
       '</div>'
   }

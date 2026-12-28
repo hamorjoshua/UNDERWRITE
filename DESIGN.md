@@ -4,60 +4,62 @@
 
 Four cards start in the purse, four in the market and eight in the hidden source. Acquire once per pick and refill while possible. The next two audit traits are public. The ledger pairs a backer on the left with its ward on the right. A dashed red line means the backer faces the next embargo.
 
-Before committing a pick you may make one adjustment. Release sends a ward to default and frees its backer. Redemption returns a defaulted ward to the purse and defaults a free card worth at least as much. Recourse can relax that price and Salvage can retire a card instead. The same ward can be backed again after redemption.
+Before committing a pick you may make one adjustment. Release sends a ward to default and frees its backer. Redemption returns a defaulted ward to the purse and defaults a free card worth at least as much. Recourse can relax that price and Salvage can retire a card instead. Reissue spends the adjustment to bring its own card back to the purse without payment once per card. The same ward can be backed again after recovery.
 
 Then commit the pick.
 
-- To **pledge**, choose a free card or an existing backer as the ward. Take another eligible card as backer. It must be higher and share a color or emblem unless its ability allows more. Moving either member from another pledge exposes that old ward. Repair each gap or default. Each new pair locks until the chain ends.
-- To **reserve**, name a covered ward whose backer bears the upcoming audit trait. Commit a higher free card that survives this audit. It may cross both traits. The original pledge and substitute lock immediately. At audit the reserve automatically takes over, triggers any repair ability, then returns to the purse with the ward after payment. The sidelined original backer also returns. There is no fee.
+- To **pledge**, choose a free card or an existing backer as the ward. Take another eligible card as backer. It must be higher and share a color or emblem unless one of the cards allows more. Guild lets a backer guarantee a same-color ward up to one point higher. Accord on a ward accepts equal value in a different color. Moving either member from another pledge exposes that old ward. Repair each gap or default. Each new pair locks until the chain ends.
+- To **reserve**, name a covered ward whose backer bears the upcoming audit trait. Commit a higher free card that survives this audit. It may cross both traits. The original pledge and substitute lock immediately. At audit the reserve automatically takes over and then returns to the purse with the ward after payment. The sidelined original backer also returns. There is no fee.
 - To **settle**, retire a covered ward for its face value immediately and free its backer. No later payment or redemption is possible for that ward.
 
 When no pledge, settlement or reserve is available, closing the pick earns zero. This fallback prevents a dead end when the available cards are mutually incompatible. A legal contract removes the option.
 
-Audit after picks 3, 6, 9 and 12. Sidelined backers open a fresh repair chain. The embargo includes ordinary and emergency substitutes. A ward may bear the audit trait and still collect. Covered wards pay face value plus applicable bonuses. Return emergency pairs and sidelined cards to the purse. Win on reaching the target, including by settlement. Fall short after the fourth audit and lose.
+Audit after picks 3, 6, 9 and 12. Sidelined backers open a fresh repair chain. The embargo includes ordinary and emergency substitutes. Shelter can step straight from the purse to a lower exposed ward for one audit, even across traits. This choice releases both cards after payment. Ordinary cover stays in force. Only Coupon and Margin add points without changing a move. A ward may bear the audit trait and still collect. Covered wards pay face value plus applicable bonuses. Return emergency pairs and sidelined cards to the purse. Win on reaching the target, including by settlement. Fall short after the fourth audit and lose.
 
 The repair panel stays in view while the ledger scrolls. It shows the ward and its ability, base payments at risk, and all eligible replacements. Choosing another exposed serial switches focus. Moving a backer identifies the ward it will expose.
 
-A 4 backed by an at-risk 8 with two audits remaining illustrates the choice. Settle for 4 now, risk the 8 and make a repair for a possible 8 in base payments, or release it and forgo those payments until redemption. The warning quotes base exposure, excluding conditional bonuses.
+A 4 backed by an at-risk 8 with two audits remaining illustrates the choice. Settle for 4 now, risk the 8 and make a repair for a possible 8 in base payments, or release it and forgo those payments until recovery. The warning quotes base exposure, excluding conditional bonuses.
 
 ## Shuffles, ranks and runs
 
-The live catalogue has 192 entries. Each shuffles one of eight original card sets and assigns printed abilities from a pool of ten abilities. A local bag draws without replacement. The catalogue is finite and its orders can recur in later cycles. The game saves the deal, starting rank, reward choices and move list. Reloading restores the same game. A fresh attempt draws another order. New saves record edition 2. Unversioned ranked saves resume under the first edition, including reward offers and guide decisions. The original practice puzzles remain separate.
+The live catalogue has 192 entries. Each shuffles one of eight original card sets and assigns printed abilities from a pool of ten abilities. A local bag draws without replacement. The catalogue is finite and its orders can recur in later cycles. The game saves the deal, starting rank, reward choices and move list. Reloading restores the same game. A fresh attempt draws another order. New ranked saves record edition 3. Earlier saves retain their own catalogue, rules, inscriptions, rewards and guide decisions. Unversioned ranked saves use the first edition. The original practice puzzles remain separate.
 
-In a three-deal run, each new stage adds two ranks up to rank 8. Offers depend on the draw and previous choice. A reward adds a scoring ability to a card serial for the rest of the run. The same recipient cannot receive both rewards, and no reward duplicates the recipient’s print. The reference line stays legal. A reward can bring victory forward.
+In a three-deal run, each new stage adds two ranks up to rank 8. Offers depend on the draw and previous choice. A reward adds an ability to a card serial for the rest of the run. The same recipient cannot receive both rewards, and no reward duplicates the recipient’s print. The reference line stays legal. A reward can bring victory forward.
 
 ## Difficulty and card text
 
 The planner evaluates a contract after each candidate purchase. It compares payments under both public risks, including automatic reserve cover and the cost of exposing an existing ward. It can look one repair ahead. Its market projection ends at the last revealed card. The decision function receives a new public projection on each move. It has no deck seed, solution or threshold.
 
-To reproduce the 192 shuffles, run `node scripts/rank.ts > candidate.ts` and compare with `src/catalogue.ts`. Fourteen trials of the earlier policy anchor the opening ranks. Eighteen trials of the new planner set the upper targets. Rank 8 takes the highest demonstrated peak. Require strictly increasing targets spanning at least 14 points. Reject the guide if it can still beat Rank 1 with all text stripped. The selected guide must finish without any forced zero-payment closures. The tests replay winning guides at all 1,536 combinations of shuffle and rank.
+To regenerate the catalogue run `node scripts/rank.ts > candidate.ts` and compare with `src/catalogue.ts`. The generator uses 14 trials of the earlier policy to anchor the opening and 18 trials of the planner to set the upper targets. Rank 8 takes the demonstrated peak. Targets increase strictly across at least 14 points. Reject a guide if its exact line still wins Rank 1 when all inscriptions are removed. Each selected guide must finish without a forced zero-payment closure.
 
-Run `node scripts/benchmark.ts` for five other decision seeds per shuffle. All 960 attempts contribute to each rank. **Before** uses the new planner on the previous rules, decks and targets. **Read** uses that planner on the revised game. **Unread** plans on blank cards and replays those decisions with the printed effects still in force. **Plain** also removes the effects from scoring. **Earlier planner** runs the earlier policy on the revised game, with support for the available moves.
+Tests replay winning guides for every shuffle at all eight ranks (1,536 combinations). For each of the 192 Rank 8 guides, at least one move becomes illegal if you remove the print from the very same position. This checks a change to legal play separately from the effect on score.
 
-| Rank | Before | Read | Unread | Plain | Earlier planner |
+Run `node scripts/benchmark.ts` for five different decision seeds per shuffle, excluded from catalogue generation. Each row includes 960 attempts. **Previous** plays the second edition with its own decks and targets. **Read** uses the new rules and print. **Unread** plans on a blank public position and resolves moves with effects active. If the chosen move is unavailable, it uses the first legal move. This happened 0 times. **Plain** removes the effects entirely. **Earlier policy** plays the third edition with the simpler heuristic.
+
+| Rank | Previous | Read | Unread | Plain | Earlier policy |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 98.4% | 98.3% | 79.9% | 30.6% | 86.5% |
-| 2 | 96.8% | 96.3% | 63.3% | 16.6% | 74.1% |
-| 3 | 93.2% | 92.7% | 48.8% | 8.6% | 62.2% |
-| 4 | 89.7% | 87.9% | 27.0% | 1.4% | 36.7% |
-| 5 | 85.1% | 77.7% | 18.2% | 0.4% | 23.2% |
-| 6 | 78.2% | 50.3% | 8.2% | 0.1% | 12.1% |
-| 7 | 71.7% | 21.9% | 2.6% | 0.0% | 5.5% |
-| 8 | 61.0% | 8.0% | 0.7% | 0.0% | 1.9% |
+| 1 | 98.3% | 99.0% | 83.0% | 68.2% | 88.6% |
+| 2 | 96.3% | 96.5% | 67.0% | 50.0% | 75.8% |
+| 3 | 92.7% | 93.1% | 53.4% | 37.8% | 63.6% |
+| 4 | 87.9% | 87.1% | 33.5% | 20.3% | 40.0% |
+| 5 | 77.7% | 75.9% | 20.1% | 11.7% | 27.5% |
+| 6 | 50.3% | 50.1% | 9.4% | 4.5% | 16.3% |
+| 7 | 21.9% | 26.1% | 3.2% | 1.5% | 7.6% |
+| 8 | 8.0% | 7.9% | 1.4% | 0.6% | 2.9% |
 
-A second check removes random variation in the planner’s scores. It won 138 of 192 previous Rank 8 deals and 19 of 192 revised deals.
+With decision noise removed, the planner won 19 of 192 previous Rank 8 deals and 23 of 192 current deals. This check shows how sensitive the result is to the way the planner chooses between moves.
 
 ## What happened in play
 
-The previous guides reserved 570 cards and collected 516 idle fees. The new guides used 2,304 picks for **1,803 pledges, 321 settlements and 180 reserves**. All 180 substitutes stepped in for their named wards. No fees were paid.
+In the 192 Rank 8 guides, 2,304 picks led to **1,809 pledges, 415 settlements and 80 reserves**. All 80 substitutes covered their named wards. The previous guides used 1,803 pledges, 321 settlements and 180 reserves.
 
-Across the 960 separate Rank 8 attempts, 11,520 picks led to 9,215 pledges, 1,680 settlements and 625 reserves. All 625 substitutes took over. The measurement checks the replacement against the live bond or the statement, independently of counting the move. No forced closure occurred in these attempts. An early win by settlement can still end a deal before the next audit.
+The new guides used 499 pledges or ordinary repairs that violated the usual higher-and-matching condition. This includes both existing and new permissions. There were also 48 returns from default with Reissue and 13 one-audit Shelter repairs. The separate 960 attempts used 2,431 exceptions, 167 reissues, 44 Shelter repairs and 308 activated reserves. A deal can still end by settlement before the next audit.
 
-The guide selector sees the final scores. The additional trials include wins and losses, use different decision seeds and share the same catalogue and planner family. These are repeated trials on selected decks. They cannot establish human difficulty, predict another bot’s win rate or prove that every winning route needs an ability. Run rewards can lower difficulty.
+The selector sees completed games. The benchmark includes wins and losses on the same selected catalogue, using other decision seeds within the same family of planners. Human players, independent bots and players with run rewards may perform differently. The test of a particular route leaves open the possibility of other winning lines.
 
 ## Extending the cards
 
-Add a named entry with rules text and a typed effect to the book in `src/cards.ts`. The registry supplies the power names and descriptions. Use a coverage predicate, a payment function or a redemption permission. A payment function sees both cards, the audit trait and whether the pair was repaired or repeated. Combining these effects needs no change to the move engine. A genuinely new type of move still needs legality, resolution and controls. Include new cards in a new print run and version its catalogue before shipping it. Keep old seeds and print runs readable for saves.
+Add a named entry with rules text and a typed effect to the book in `src/cards.ts`. The registry supplies the power names and descriptions. Use a predicate on a ward or backer, a payment function, an emergency permission or a recovery action. A payment function sees both cards, the audit trait and whether the pair was repaired or repeated. Combining these effects needs no change to the move engine. A genuinely new type of move still needs legality, resolution and controls. Include new cards in a new print run and version its catalogue before shipping it. Keep old seeds and print runs readable for saves.
 
 ## Appendix · Original practice rules
 

@@ -1,8 +1,8 @@
 # Underwrite
 
-Pick a market card, then tap a ward and a highlighted backer. Normally the backer must be higher and share a color or emblem. Moving it exposes its old ward. Every third pick bars backers with the announced trait.
+Buy a card, choose a ward and find a backer. Moving a backer exposes its old ward. Guild can cover a more valuable ward in the same color. A ward with Accord can take an equal backer in another color. Every third purchase brings an audit.
 
-Tap a threatened ward to reserve a specific replacement for the next audit. That locks both the pledge and the substitute. The substitute steps in automatically and the pair comes back to your purse after payment. There is no idle fee. During repairs the exposed ward, eligible backers and cost of default stay together below the ledger. Collect the target by the fourth audit.
+Reserve a replacement before an embargo or keep Shelter free to cover a lower ward for one audit. The repair panel keeps the exposed card beside the alternatives and the payments at stake. Reissue can bring a defaulted card back once. Reach the target by the fourth audit.
 
 ## Play
 
@@ -10,7 +10,7 @@ A new game draws from **192 verified shuffles**. Every card carries text. Choose
 
 **New run** draws three different shuffles. Pick one of three extra abilities after each of the first two wins. The ability follows its serial number in subsequent deals alongside the usual print. Rank rises by two per stage, capped at 8. A loss ends the run.
 
-**Practice** retains the original eight fixed puzzles, optional inscriptions and full undo. Existing ranked saves show **First edition** and keep their original cards, rules and targets. Start a new deal or run to play the revised edition. A single deal, a run, a practice puzzle and a legacy run each have their own local save.
+**Practice** retains the original eight fixed puzzles, optional inscriptions and full undo. Existing saves marked **First edition** or **Second edition** keep their cards, rules, rewards and targets. A new ranked deal or run uses the third edition. A single deal, a run, a practice puzzle and a legacy run each have their own local save.
 
 See [design and balance tests](DESIGN.md) for the rules, measurements and limitations.
 
@@ -33,7 +33,7 @@ Anything merged into `main` is tested, built and published at <https://hamorjosh
 ## Maintenance
 
 - `src/cards.ts` defines the abilities. `src/stock.ts` fixes the print run and shuffling algorithm. `src/deals.ts` supplies the original templates and studies.
-- `src/planner.ts` makes decisions on visible information. `scripts/rank.ts` generates `src/catalogue.ts` offline. The first edition uses `src/previous.ts` and `src/original.ts`. Keep previous print runs and catalogue indices stable when extending the card pool so old saves replay correctly.
+- `src/planner.ts` makes decisions on visible information. `scripts/rank.ts` generates `src/catalogue.ts` offline. The first edition uses `src/previous.ts` and `src/original.ts`. The second catalogue lives in `src/second.ts`. Both use the archived card text. Keep previous print runs and catalogue indices stable when extending the card pool so old saves replay correctly.
 - `src/session.ts` deals cards, offers rewards and validates saves. `src/game.ts` lists and applies legal moves.
 - `src/main.ts` handles play, guides, saves and menus. The table and card movement live in `src/view.ts`, `src/pieces.ts`, `src/style.css` and `src/motion.ts`.
 - The [shared frame](src/frame/README.md) handles installation, updates, safe areas and offline assets. The game keeps its own saves under `underwrite:v1:` on the shared origin.
