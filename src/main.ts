@@ -1,24 +1,30 @@
 import { start } from './frame/start.ts'
 import './style.css'
-import { effects, powers, presets, type Power, type Table } from './cards.ts'
+import { effects, powers, presets, type Power } from './cards.ts'
 import { deals } from './deals.ts'
+import { catalogue } from './catalogue.ts'
 import { legal, outcome, play, score, type Move } from './game.ts'
 import {
+  canUndo,
   blank,
+  challenge,
+  drawOrder,
+  fresh,
   guideFor,
   indexOf,
+  offers,
   optionsAfter,
+  rankOf,
   replay,
   restore,
   tableFor,
   type Mode,
   type Save,
 } from './session.ts'
-import { full, btn, flex, hint, Menu, section, tag, two } from './pieces.ts'
-import { board, context, controls, ending, explain, help, opening, title, turn, units } from './view.ts'
-
+import { btn, tag, hint, two } from './pieces.ts'
+import { capture, animate } from './motion.ts'
+import { ending, explain, rules, opening, rewardLabel, scene, title, turn, units } from './view.ts'
 start()
-
 const app = document.querySelector<HTMLElement>('#app')!
 const header = app.querySelector('header')!
 const main = app.querySelector('main')!
@@ -27,77 +33,126 @@ app.append(footer)
 const dialog = document.createElement('dialog')
 dialog.setAttribute('aria-labelledby', 'modal-title')
 document.body.append(dialog)
-
-// A single deal and a run have independent slots, even on a shared Pages origin.
 const key = title.toLowerCase() + ':v1:'
 let warning = ''
-function read(slot: string) {
+function read(name: string) {
   try {
-    return localStorage.getItem(key + slot)
+    return localStorage.getItem(key + name)
   } catch {
-    warning = 'Storage is unavailable. Keep this tab open to keep playing.'
+    warning = 'Storage is off. Keep this tab open to keep playing.'
     return null
   }
 }
-function load(slot: Mode['kind']): Save {
-  const raw = read(slot),
-    saved = restore(raw)
-  if (saved?.mode.kind === slot) return saved
-  if (raw) warning = 'This saved position could not be restored. The opening deal is available.'
-  return { mode: slot === 'single' ? blank() : { kind: 'run', choices: [] }, moves: [] }
+function write(name: string, data: string) {
+  try {
+    localStorage.setItem(key + name, data)
+  } catch {
+    warning = 'Storage is unavailable. Progress lasts only in this tab.'
+  }
 }
-const slots = { single: load('single'), run: load('run') }
-let game = read('active') === 'run' ? slots.run : slots.single
+function load(kind: Mode['kind']) {
+  const value = restore(read(kind))
+  return value?.mode.kind === kind ? value : null
+}
+const slots = {
+  single: load('single'),
+  run: load('run'),
+  challenge: load('challenge'),
+  journey: load('journey'),
+}
+function draw(count: number, avoid: number[] = []) {
+  let bag: number[] = []
+  try {
+    const list = JSON.parse(read('bag') ?? '[]')
+    if (
+      Array.isArray(list) &&
+      list.every((i) => Number.isInteger(i) && i >= 0 && i < catalogue.length) &&
+      new Set(list).size === list.length
+    )
+      bag = list
+  } catch {
+    /* A damaged bag never invalidates a saved game. */
+  }
+  const ids = drawOrder(bag, count, Math.random, avoid)
+  write('bag', JSON.stringify(bag))
+  return ids
+}
+const previous = read('active')
+// Upgrade a classic installation into live play. Its original slots remain
+// accessible in Deals, and selecting one again makes it resumable on launch.
+const active =
+  previous === 'journey' ||
+  previous === 'challenge' ||
+  ((slots.challenge || slots.journey) && (previous === 'single' || previous === 'run'))
+    ? slots[previous]
+    : null
+let game: Save = active ?? slots.challenge ?? { mode: challenge(draw(1)[0]!), moves: [] }
 let table = tableFor(game.mode)
 let states = replay(table, game.moves)
-let guide: number | null = null
-let selections: { key: string; title: string }[] = []
-let draft = 0,
-  enabled: Power[] = []
-const wonDeals = new Set((read('wins') || '').split(',').filter(Boolean).map(Number))
+let selection = ''
+let rank = fresh(game.mode) ? game.mode.rank : 0
+let practice = 0
+let enabled: Power[] = []
+let demo: { mode: Mode; moves: Move[]; step: number; scroll: number } | null = null
 const current = () => states.at(-1)!
-const lastRun = (mode: Mode) => mode.kind === 'run' && mode.choices.length === 2
-
 function persist() {
-  if (outcome(table, current()) === 'won' && game.mode.kind === 'single') wonDeals.add(game.mode.index)
-  try {
-    localStorage.setItem(key + game.mode.kind, JSON.stringify(game))
-    localStorage.setItem(key + 'active', game.mode.kind)
-    localStorage.setItem(key + 'wins', [...wonDeals].join(','))
-  } catch {
-    warning = 'Could not save progress. Keep this tab open to keep playing.'
-  }
+  slots[game.mode.kind] = game
+  write(game.mode.kind, JSON.stringify(game))
+  write('active', game.mode.kind)
 }
 function change(next: Save) {
   game = next
-  slots[game.mode.kind] = next
-  table = tableFor(game.mode)
+  table = tableFor(next.mode)
   states = replay(table, game.moves)
-  selections = []
-  guide = null
+  selection = ''
+  demo = null
   dialog.close()
   persist()
-  render()
+  drawBoard('new')
 }
-function startDeal(mode: Mode) {
+function startNew(kind: 'challenge' | 'journey' | 'single') {
+  const old = slots[kind]?.mode
+  const avoid = old && fresh(old) ? old.order : []
+  const mode: Mode =
+    kind === 'single'
+      ? { kind, index: practice, enabled }
+      : kind === 'challenge'
+        ? challenge(draw(1, avoid)[0]!, rank)
+        : { kind, rank, order: draw(3, avoid), picks: [] }
   change({ mode, moves: [] })
 }
+function askReplace(kind: 'challenge' | 'journey' | 'single') {
+  const old = slots[kind]
+  if (!old) return startNew(kind)
+  const t = tableFor(old.mode)
+  const inProgress = old.moves.length > 0 || (fresh(old.mode) && old.mode.picks.length > 0)
+  if (inProgress && outcome(t, replay(t, old.moves).at(-1)!) === 'playing') {
+    show(
+      'Replace this save?',
+      '<p>' +
+        modeLabel(old.mode) +
+        ' has a game in progress. Other saves are separate.</p>' +
+        btn('Replace and play', 'start', kind, 'primary') +
+        btn('Cancel', 'close')
+    )
+  } else startNew(kind)
+}
 function commit(m: Move) {
-  game.moves.push(m)
   states.push(play(table, current(), m))
-  selections = []
+  game.moves.push(m)
   persist()
-  render()
+  selection = ''
+  dialog.close()
+  drawBoard('play')
 }
 function undo() {
-  if (!game.moves.length) return
+  if (demo || !canUndo(table, states)) return
   game.moves.pop()
   states.pop()
-  selections = []
   persist()
-  render()
+  selection = ''
+  drawBoard('play')
 }
-
 const tools = [
   [
     'deals',
@@ -120,125 +175,123 @@ function toolbar() {
         action,
         '',
         'tool',
-        action === 'undo' && !game.moves.length
+        action === 'undo' && !canUndo(table, states)
       )
     )
     .join('')
 }
-function active(t: Table) {
-  const shown = new Set(t.deck.map((c) => c.power))
-  return powers
-    .filter((p) => shown.has(p))
-    .map((p) => '<p><b>' + p + '</b> · ' + effects[p] + '</p>')
-    .join('')
+
+function modeLabel(mode: Mode) {
+  if (fresh(mode))
+    return (
+      (mode.kind === 'journey' ? 'Run ' + (mode.picks.length + 1) + '/3 · ' : '') +
+      'Rank ' +
+      (rankOf(mode) + 1)
+    )
+  return (mode.kind === 'run' ? 'Classic run ' : 'Study ') + two(indexOf(mode) + 1)
 }
-function modeText(mode: Mode) {
-  if (mode.kind === 'run') return 'Run ' + (mode.choices.length + 1) + ' / 3'
-  return 'Deal ' + two(mode.index + 1) + ' · ' + (mode.enabled.length ? 'Inscribed' : 'Blank')
-}
-function result() {
-  const mode = game.mode,
-    won = outcome(table, current()) === 'won'
-  const heading = won ? (lastRun(mode) ? 'Run complete' : 'Target reached') : 'Deal lost'
-  const advance =
-    mode.kind === 'run' && !lastRun(mode)
+function endPanel() {
+  const won = outcome(table, current()) === 'won',
+    m = game.mode
+  const run = m.kind === 'run' || m.kind === 'journey'
+  const final = run && indexOf(m) === 2
+  const call =
+    run && won && !final
       ? btn('Choose a reward', 'reward', '', 'primary')
-      : mode.kind === 'single' && mode.index < deals.length - 1
-        ? btn('Next deal', 'next', '', 'primary')
-        : btn('Choose a deal', 'deals', '', 'primary')
+      : fresh(m)
+        ? btn(run ? 'New run' : 'Fresh deal · Same rank', 'again', '', 'primary')
+        : btn('Replay this study', 'again', '', 'primary')
   return (
-    '<div class="result">' +
-    tag(modeText(mode)) +
+    '<section class="result">' +
+    tag(modeLabel(m)) +
     '<h2>' +
-    heading +
+    (won ? (final ? 'Run complete' : 'Target reached') : 'Deal lost') +
     '</h2><p>' +
     ending(table, current()) +
     '</p>' +
-    (won ? advance : btn('Try this deal again', 'retry', '', 'primary')) +
-    (lastRun(mode) && won ? btn('Play this deal blank', 'compare', '', 'secondary') : '') +
-    '</div>'
+    call +
+    (m.kind === 'challenge' && won && m.rank < 7 ? btn('Advance to rank ' + (m.rank + 2), 'advance') : '') +
+    '</section>'
   )
 }
-
-function render() {
-  const mode = game.mode,
-    watching = guide !== null
-  const steps = watching ? guideFor(mode) : game.moves
-  const position = guide ?? steps.length
-  const sequence = watching ? replay(table, steps.slice(0, position)) : states
-  const s = sequence[position]!
-  const moves = legal(table, s)
-  const menu = new Menu(moves, watching ? undefined : selections.at(-1)?.key)
-  const points = score(table, s)
+function drawBoard(reason: 'new' | 'play' | 'select' | 'guide') {
+  const before = reason === 'play' || reason === 'guide' ? capture() : new Map()
+  const scroll = main.scrollTop
+  const rails = new Map(
+    Array.from(main.querySelectorAll<HTMLElement>('[data-rail]'), (e) => [e.dataset.rail, e.scrollLeft])
+  )
+  const mode = demo?.mode ?? game.mode,
+    t = demo ? tableFor(mode) : table
+  const moves = demo ? demo.moves.slice(0, demo.step) : game.moves
+  const line = demo ? replay(t, moves) : states
+  const state = line.at(-1)!
+  const points = score(t, state),
+    ended = outcome(t, state) !== 'playing'
+  const view = scene(t, state, legal(t, state), selection)
   header.innerHTML =
-    '<div class="mast"><img src="./icon-192.png" alt=""><h1>' +
+    '<div class="mast"><img alt="" src="./icon-192.png"><h1>' +
     title +
     '</h1><div class="score">' +
     tag(units) +
     '<b>' +
     points +
     ' <span>/ ' +
-    table.target +
-    '</span></b></div></div><div class="meter"><span style="width:' +
-    Math.min(100, (100 * points) / table.target) +
-    '%"></span></div>'
-  const status = flex(tag(modeText(mode)), tag(turn(s)))
-  const finished = outcome(table, s) !== 'playing'
-  const last = position ? explain(table, sequence[position - 1]!, steps[position - 1]!) : ''
-  const back =
-    selections.length && !watching
-      ? flex(btn('‹ Back', 'back', '', 'back'), hint(selections.map((v) => v.title).join(' / ')))
-      : ''
-  const guideText = watching
-    ? '<div class="guidance">' +
-      tag('Winning line · ' + position + ' / ' + steps.length) +
+    t.target +
+    '</span></b></div></div><div class="meter"><i style="width:' +
+    Math.min((points / t.target) * 100, 100) +
+    '%"></i></div>'
+  const caption = demo
+    ? '<div class="demotext">' +
+      tag(
+        (demo.mode === game.mode ? 'Guide' : 'Separate example') +
+          ' · ' +
+          demo.step +
+          ' / ' +
+          demo.moves.length
+      ) +
       '<p>' +
-      (finished
-        ? 'Target reached. Return to your own position at any time.'
-        : explain(table, s, steps[position]!)) +
+      (ended ? 'Target reached. Resume to return to your game.' : explain(t, state, demo.moves[demo.step]!)) +
       '</p></div>'
     : ''
-  const question = finished
-    ? watching
-      ? ''
-      : result()
-    : '<div class="actions" ' +
-      (watching ? 'inert' : '') +
-      '>' +
-      back +
-      controls(table, s, menu, !!back) +
-      '</div>'
-  const info = active(table)
+  const last = moves.length ? explain(t, line[line.length - 2]!, moves.at(-1)!) : ''
   main.innerHTML =
     '<div class="wrap"><div class="status">' +
-    status +
+    tag(modeLabel(mode)) +
+    tag(turn(state)) +
     '</div>' +
     (warning ? '<p role="alert">' + warning + '</p>' : '') +
-    '<div class="layout"><div class="play"><div class="live" aria-live="polite">' +
-    guideText +
+    caption +
+    (ended && !demo ? endPanel() : '') +
+    '<div class="table" ' +
+    (demo ? 'inert' : '') +
+    '>' +
+    view.body +
     '</div>' +
-    context(table, s) +
-    question +
-    (last ? '<div class="last">' + tag('Last') + hint(last) + '</div>' : '') +
-    '</div><div class="aside">' +
-    board(table, s) +
-    (info ? section('Active inscriptions', info) : '') +
-    '</div></div></div>'
-  footer.innerHTML = watching
+    (last ? '<p class="last">' + tag('Last move') + last + '</p>' : '') +
+    '</div>'
+  footer.innerHTML = demo
     ? '<div class="guidebar">' +
-      btn('Previous', 'prev', '', 'soft', !position) +
-      btn('Resume game', 'resume', '', 'secondary') +
-      btn('Step ›', 'step', '', 'primary', finished) +
+      btn('Previous', 'prev', '', 'soft', !demo.step) +
+      btn('Resume', 'resume') +
+      btn('Step ›', 'step', '', 'primary', ended) +
       '</div>'
-    : '<div class="tools">' + toolbar() + '</div>'
-  main.scrollTop = 0
-  const focus = watching
-    ? footer.querySelector<HTMLElement>(finished ? '[data-action="resume"]' : '[data-action="step"]')
-    : main
-  if (focus) {
-    focus.tabIndex = watching ? 0 : -1
-    focus.focus({ preventScroll: true })
+    : (view.dock && !ended ? '<div class="dock">' + view.dock + '</div>' : '') +
+      '<div class="tools">' +
+      toolbar() +
+      '</div>'
+  if (reason !== 'new') {
+    for (const el of main.querySelectorAll<HTMLElement>('[data-rail]'))
+      el.scrollLeft = rails.get(el.dataset.rail) ?? 0
   }
+  // Selection and ordinary moves preserve the scroll container. Return to the
+  // top only when a deal starts, the guide opens or an end result appears.
+  main.scrollTop = reason === 'new' || (reason === 'play' && ended) ? 0 : scroll
+  if (view.sheet && !demo) show(view.sheet.title, view.sheet.content, dialog.open)
+  if (!demo && reason === 'play') {
+    const update = app.querySelector<HTMLElement>('.live')
+    if (update) update.textContent = last + ' · ' + points + ' of ' + t.target
+  }
+  animate(before)
 }
 function show(heading: string, body: string, preserve = false) {
   const top = preserve ? dialog.scrollTop : 0
@@ -260,155 +313,135 @@ function show(heading: string, body: string, preserve = false) {
       ?.focus({ preventScroll: true })
   dialog.scrollTop = top
 }
-function setup() {
-  const mode = slots.single.mode
-  draft = indexOf(mode)
-  enabled = mode.kind === 'single' ? [...mode.enabled] : []
-  catalogue()
+
+function setup(keep = false) {
+  const ranks = Array.from({ length: 8 }, (_, i) =>
+    btn(String(i + 1), 'rank', i, rank === i ? 'selected' : 'soft')
+  ).join('')
+  const saves = Object.values(slots)
+    .flatMap((s) => (s && s !== game ? [btn('Resume ' + modeLabel(s.mode), 'switch', s.mode.kind)] : []))
+    .join('')
+  show(
+    'Play',
+    tag('Starting rank') +
+      '<div class="ranks">' +
+      ranks +
+      '</div>' +
+      '<p>Every card has text. Each fresh deal draws from 192 verified shuffles. Higher ranks raise the target for the same cards.</p>' +
+      btn('New deal · Rank ' + (rank + 1), 'ask', 'challenge', 'primary') +
+      '<h3>Three-deal run</h3><p>Earn an extra ability on a card after each win. It carries forward on that serial. Ranks rise by two each stage up to 8. Losing ends the run.</p>' +
+      btn('New run', 'ask', 'journey', 'primary') +
+      (saves ? '<h3>Other saves</h3>' + saves : '') +
+      '<h3>Practice</h3>' +
+      btn('Original fixed puzzles', 'practice'),
+    keep
+  )
 }
-function catalogue(preserve = false) {
-  const run = slots.run,
-    valid = !enabled.length || enabled.length === 3
-  const running = run.moves.length || indexOf(run.mode) > 0
-  const runBtn = running
-    ? btn('Resume ' + modeText(run.mode).toLowerCase(), 'switch', 'run', 'secondary')
-    : ''
-  const solo =
-    game.mode.kind === 'run' ? btn('Resume saved single deal', 'switch', 'single', 'secondary') : ''
-  const dealsList = deals
+function study(keep = false) {
+  const buttons = deals
     .map((d, i) =>
-      btn(
-        '<b>' + two(i + 1) + (wonDeals.has(i) ? ' ✓' : '') + '</b>' + hint(d.target + ' pts'),
-        'pick',
-        i,
-        draft === i ? 'selected' : 'soft'
-      )
+      btn(two(i + 1) + hint(d.target + ' pts'), 'study', i, practice === i ? 'selected' : 'soft')
     )
     .join('')
-  const presetButtons = Object.keys(presets)
+  const presetsUI = Object.keys(presets)
     .map((name) => btn(name, 'preset', name))
     .join('')
-  const choices = powers
+  const powerUI = powers
+    .slice(0, 6)
     .map((p) =>
       btn(
-        '<strong>' + (enabled.includes(p) ? '✓ ' : '') + p + '</strong>' + hint(effects[p]),
+        (enabled.includes(p) ? '✓ ' : '') + p,
         'power',
         p,
-        enabled.includes(p) ? 'choice selected' : 'choice',
-        !enabled.includes(p) && enabled.length === 3
+        enabled.includes(p) ? 'selected' : 'soft',
+        enabled.length === 3 && !enabled.includes(p)
       )
     )
     .join('')
-  const startBtn = btn(
-    valid ? 'Play deal ' + two(draft + 1) : 'Select three or clear',
-    'play',
-    '',
-    'primary',
-    !valid
-  )
   show(
-    'Deals & runs',
-    '<h3>Three-deal run</h3><p>Start blank. Win to choose a card to inscribe. After the second win, keep the inscription, move it or trade it for a pair. A run has its own save.</p><div class="choices">' +
-      runBtn +
-      btn('New run', 'run', '', 'primary') +
+    'Classic studies',
+    '<p>These eight orders and their guides are fixed. They use the original rules. Choose a preset, three abilities or plain cards.</p><div class="ranks">' +
+      buttons +
+      '</div><div class="options">' +
+      presetsUI +
+      powerUI +
+      btn('Clear', 'preset') +
       '</div>' +
-      '<h3>Single deal</h3>' +
-      solo +
-      '<div class="catalogue">' +
-      dealsList +
-      '</div>' +
-      flex(tag('Inscriptions · ' + enabled.length + ' / 3'), btn('Clear', 'preset', '', 'back')) +
-      '<div class="choices">' +
-      presetButtons +
-      '</div>' +
-      hint('Leave all cards blank or enable three abilities across the deck.') +
-      choices +
-      '<div class="anchor">' +
-      startBtn +
-      '</div>' +
-      (game.moves.length ? btn('Restart current deal', 'restart', '', 'secondary') : ''),
-    preserve
+      btn(
+        enabled.length ? 'Play with inscriptions' : 'Play plain cards',
+        'ask',
+        'single',
+        'primary',
+        !!enabled.length && enabled.length !== 3
+      ),
+    keep
   )
-}
-function confirmNew(kind: 'single' | 'run') {
-  const old = slots[kind]
-  if (old.moves.length || (indexOf(old.mode) && kind === 'run')) {
-    const label = kind === 'run' ? 'run' : 'single deal'
-    show(
-      'Replace your ' + label + '?',
-      '<p>This starts over in that slot. The other slot and your record of completed deals are safe.</p>' +
-        btn('Start new ' + label, 'confirm', kind, 'primary') +
-        btn('Keep playing', 'close', '', 'secondary')
-    )
-  } else fresh(kind)
-}
-function fresh(kind: 'single' | 'run') {
-  startDeal(kind === 'run' ? { kind: 'run', choices: [] } : { kind: 'single', index: draft, enabled })
 }
 function reward() {
   const m = game.mode
-  if (m.kind !== 'run' || lastRun(m) || outcome(table, current()) !== 'won') return
-  const preview = tableFor(blank(m.choices.length + 1))
-  const offers = optionsAfter(m.choices)
-    .map((options, index) => {
-      const summary = options
-        .map(([id, p]) => '<strong>' + rewardLabel(preview, id) + ' · ' + p + '</strong>' + hint(effects[p]))
-        .join('')
-      return btn(
-        (m.choices.length ? tag(['Keep', 'Move', 'Trade'][index]!) : '') + summary,
-        'accept',
-        index,
-        'choice'
-      )
-    })
-    .join('')
+  if ((m.kind !== 'journey' && m.kind !== 'run') || outcome(table, current()) !== 'won' || indexOf(m) >= 2)
+    return
+  const options = m.kind === 'run' ? optionsAfter(m.choices) : offers(m).map((p) => [p])
+  const next = tableFor(
+    m.kind === 'run' ? blank(indexOf(m) + 1) : challenge(m.order[indexOf(m) + 1]!, Math.min(7, rankOf(m) + 2))
+  )
   show(
-    'Choose your reward',
-    tag('Deal ' + two(indexOf(m) + 2) + ' · Target ' + preview.target) +
+    'Choose a reward',
+    tag('Next target · ' + next.target) +
       '<p>' +
-      opening(preview) +
+      opening(next) +
       '</p><p>' +
-      (m.choices.length
-        ? 'Keep the same card number, move the ability to a different card, or trade it for two new ones.'
-        : 'Inscribe one card in the next deal.') +
+      (m.kind === 'journey'
+        ? 'Add an ability to the indicated serial for every remaining deal. Its printed text stays active.'
+        : 'Choose your next inscription.') +
       '</p>' +
-      offers
+      options
+        .map((set, i) =>
+          btn(
+            set
+              .map(([id, p]) => '<b>' + rewardLabel(next, id) + ' · ' + p + '</b>' + hint(effects[p]))
+              .join(''),
+            'accept',
+            i,
+            'choice'
+          )
+        )
+        .join('')
   )
 }
-function rewardLabel(t: Table, id: number) {
-  return full(t.deck[id]!)
+function guide() {
+  // A working position must never give away its own future through the guide.
+  const m = game.mode
+  const activeIds = Object.values(slots).flatMap((s) => (s && fresh(s.mode) ? s.mode.order : []))
+  let mode = m
+  if (fresh(m) && outcome(table, current()) === 'playing') {
+    let example = (m.order[indexOf(m)]! + 1) % catalogue.length
+    while (activeIds.includes(example)) example = (example + 1) % catalogue.length
+    mode = challenge(example, rankOf(m))
+  }
+  demo = { mode, moves: guideFor(mode), step: 0, scroll: main.scrollTop }
+  selection = ''
+  drawBoard('new')
 }
-function history() {
-  const lines = game.moves
-    .map(
-      (m, i) =>
-        '<li>' + explain(table, states[i]!, m) + hint(units + ' · ' + score(table, states[i + 1]!)) + '</li>'
-    )
-    .join('')
-  show(
-    'Move log',
-    tag(modeText(game.mode)) +
-      (lines ? '<ol>' + lines + '</ol>' : '<p>Your first move will appear here.</p>') +
-      btn('Restart deal', 'restart', '', 'secondary', !game.moves.length)
-  )
+function resume() {
+  const old = demo?.scroll ?? main.scrollTop
+  demo = null
+  selection = ''
+  drawBoard('select')
+  main.scrollTop = old
 }
 function select(button: HTMLButtonElement) {
-  const action = button.dataset.action,
-    id = button.dataset.key!,
+  const { action, key: id = '' } = button.dataset,
     n = Number(id)
   switch (action) {
     case 'move': {
-      const move = legal(table, current())[n]
-      if (move && guide === null) commit(move)
+      const m = legal(table, current())[n]
+      if (m && !demo) commit(m)
       break
     }
-    case 'group':
-      selections.push({ key: id, title: button.innerText.split('\n')[0]! })
-      render()
-      break
-    case 'back':
-      selections.pop()
-      render()
+    case 'select':
+      selection = id
+      drawBoard('select')
       break
     case 'undo':
       undo()
@@ -417,85 +450,102 @@ function select(button: HTMLButtonElement) {
       show(
         'How to play',
         '<ol>' +
-          help.map((t) => '<li>' + t + '</li>').join('') +
-          '</ol><p>Guide plays through one winning line from the opening. Resume returns to your position.</p>' +
-          active(table)
+          rules(table)
+            .map((r) => '<li>' + r + '</li>')
+            .join('') +
+          '</ol><p>In live play the guide uses another shuffle until the deal ends. Undo stops at a reveal or the end of a deal. Practice has unrestricted undo and its own guides.</p><h3>Inscriptions</h3>' +
+          powers.map((p) => '<p><b>' + p + '</b> · ' + effects[p] + '</p>').join('')
       )
       break
     case 'history':
-      history()
+      show(
+        'Move log',
+        tag(modeLabel(game.mode)) +
+          '<ol>' +
+          game.moves
+            .map(
+              (m, i) =>
+                '<li>' +
+                explain(table, states[i]!, m) +
+                hint(units + ' · ' + score(table, states[i + 1]!)) +
+                '</li>'
+            )
+            .join('') +
+          '</ol>' +
+          (!game.moves.length ? '<p>Your first move will appear here.</p>' : '')
+      )
       break
     case 'deals':
+      rank = fresh(game.mode) ? game.mode.rank : 0
       setup()
       break
-    case 'switch':
-      change(slots[id as Mode['kind']])
+    case 'rank':
+      rank = n
+      setup(true)
+      break
+    case 'switch': {
+      const s = slots[id as Mode['kind']]
+      if (s) change(s)
+      break
+    }
+    case 'practice':
+      enabled = []
+      practice = 0
+      study()
+      break
+    case 'study':
+      practice = n
+      study(true)
       break
     case 'preset':
       enabled = [...(presets[id] ?? [])]
-      catalogue(true)
-      break
-    case 'pick':
-      draft = n
-      catalogue(true)
+      study(true)
       break
     case 'power':
       enabled = enabled.includes(id as Power) ? enabled.filter((p) => p !== id) : [...enabled, id as Power]
-      catalogue(true)
+      study(true)
       break
-    case 'play':
-      confirmNew('single')
+    case 'ask':
+      askReplace(id as 'challenge' | 'journey' | 'single')
       break
-    case 'run':
-      confirmNew('run')
+    case 'start':
+      startNew(id as 'challenge' | 'journey' | 'single')
       break
-    case 'compare':
-      draft = indexOf(game.mode)
-      enabled = []
-      confirmNew('single')
+    case 'again':
+    case 'advance': {
+      const m = game.mode
+      if (!fresh(m)) change({ mode: m, moves: [] })
+      else {
+        rank = Math.min(7, m.rank + Number(action === 'advance'))
+        startNew(m.kind)
+      }
       break
-    case 'confirm':
-      fresh(id as Mode['kind'])
-      break
-    case 'next':
-      if (game.mode.kind === 'single') startDeal({ ...game.mode, index: game.mode.index + 1 })
-      break
+    }
     case 'guide':
-      guide = 0
-      render()
+      guide()
       break
-    case 'prev':
     case 'step':
-      if (guide !== null) {
-        guide += action === 'step' ? 1 : -1
-        render()
+    case 'prev':
+      if (demo) {
+        demo.step += action === 'step' ? 1 : -1
+        drawBoard('guide')
       }
       break
     case 'resume':
-      guide = null
-      render()
+      resume()
       break
     case 'close':
       dialog.close()
       break
-    case 'restart':
-      show(
-        'Restart this deal?',
-        '<p>Your moves in this deal will be cleared. All reward choices stay in place.</p>' +
-          btn('Restart deal', 'retry', '', 'primary') +
-          btn('Cancel', 'close', '', 'soft')
-      )
-      break
-    case 'retry':
-      startDeal(game.mode)
-      break
     case 'reward':
       reward()
       break
-    case 'accept':
-      if (game.mode.kind === 'run' && outcome(table, current()) === 'won' && !lastRun(game.mode))
-        startDeal({ kind: 'run', choices: [...game.mode.choices, n] })
-      break
+    case 'accept': {
+      const m = game.mode
+      if (indexOf(m) >= 2 || outcome(table, current()) !== 'won') break
+      if (m.kind === 'journey') change({ mode: { ...m, picks: [...m.picks, n] }, moves: [] })
+      if (m.kind === 'run') change({ mode: { ...m, choices: [...m.choices, n] }, moves: [] })
+    }
   }
 }
 document.addEventListener('click', (event) => {
@@ -505,9 +555,15 @@ document.addEventListener('click', (event) => {
 })
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || dialog.open) return
-  if (guide !== null) guide = null
-  else if (selections.length) selections.pop()
-  else return
-  render()
+  if (demo) resume()
+  else if (selection) {
+    selection = ''
+    drawBoard('select')
+  }
 })
-render()
+const live = document.createElement('span')
+live.className = 'live'
+live.setAttribute('role', 'status')
+app.append(live)
+persist()
+drawBoard('new')

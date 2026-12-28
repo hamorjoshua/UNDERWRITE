@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bonds, initial, legal, play, type Move } from './game.ts'
-import { tableFor, blank, guideFor, replay } from './session.ts'
+import { quote, bonds, initial, legal, play, type Move } from './game.ts'
+import { canUndo, tableFor, blank, guideFor, replay } from './session.ts'
 
 test('a Red audit permits Red wards but rejects a free Red replacement', () => {
   const t = tableFor(blank())
@@ -70,4 +70,61 @@ test('one adjustment per pick even when a redemption is affordable', () => {
   ]).at(-1)!
   assert.ok(s.defaults.includes(0))
   assert.ok(!legal(t, s).some((m) => ['release', 'redeem', 'salvage'].includes(m[0])))
+})
+
+test('a reserve may cross suits for one audit, but cannot collect a fee for the same rescue', () => {
+  const t = { ...tableFor(blank()), live: true }
+  const s = initial(t)
+  s.stage = 'pledge'
+  s.picks = 3
+  s.bonds = { 1: 0 }
+  s.purse = [2, 3, 4]
+  s.market = [5, 6, 7]
+  assert.ok(!legal(t, s).some((m) => m[0] === 'pass'))
+  const audit = play(t, s, ['reserve', 4])
+  assert.deepEqual(audit.sidelined, [0])
+  assert.ok(legal(t, audit).some((m) => m[0] === 'cover' && m[2] === 4))
+  const paid = play(t, audit, ['cover', 1, 4])
+  assert.equal(paid.payout, 4)
+  assert.equal(paid.premium, 0)
+  assert.ok(paid.purse.includes(1) && paid.purse.includes(4))
+  assert.deepEqual(paid.bonds, {})
+  const unused = play(t, audit, ['cover', 1, 2])
+  assert.equal(unused.payout, 6)
+  assert.equal(unused.premium, 2)
+  t.deck[4]!.color = 'Red'
+  assert.ok(!legal(t, audit).some((m) => m[0] === 'cover' && m[2] === 4))
+})
+test('settlement retires a ward immediately and frees its backer, while default forfeits the payout', () => {
+  const t = { ...tableFor(blank()), live: true }
+  const stages = replay(t, [
+    ['buy', 4],
+    ['secure', 0, 4],
+    ['buy', 5],
+  ])
+  assert.ok(!canUndo(t, stages))
+  const s = stages.at(-1)!
+  const retired = play(t, s, ['settle', 0])
+  assert.ok(canUndo(t, [s, retired]))
+  assert.equal(retired.payout, 6)
+  assert.deepEqual(retired.retired, [0])
+  assert.ok(retired.purse.includes(4))
+  const released = play(t, s, ['release', 0])
+  assert.equal(released.payout, 0)
+  assert.deepEqual(released.defaults, [0])
+})
+
+test('the next audit quote cannot reuse a previous Reissue repair', () => {
+  const t = { ...tableFor(blank()), live: true }
+  t.deck[1]!.power = 'Reissue'
+  const s = initial(t)
+  s.stage = 'audit'
+  s.bonds = { 1: null }
+  s.purse = [2, 3]
+  s.sidelined = [0]
+  s.picks = 3
+  assert.equal(quote(t, s, 1, 2), 8)
+  const paid = play(t, s, ['cover', 1, 2])
+  assert.equal(paid.payout, 8)
+  assert.equal(quote(t, paid, 1, 2), 4)
 })

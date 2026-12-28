@@ -1,4 +1,4 @@
-import { type Card, type Trait } from './cards.ts'
+import { effects, type Card, type Trait } from './cards.ts'
 import type { Move } from './game.ts'
 
 export const two = (n: number) => String(n).padStart(2, '0')
@@ -20,11 +20,6 @@ export function symbol(mark: Trait) {
 export const tag = (v: string) => '<span class="eyebrow">' + v + '</span>'
 export const hint = (text: string) => '<span class="minor">' + text + '</span>'
 export const stamp = (name: Trait) => '<span class="stamp ' + name + '">' + symbol(name) + name + '</span>'
-export const flex = (...items: string[]) => '<div class="row">' + items.join('') + '</div>'
-export const section = (heading: string, body: string, sub = '') =>
-  '<section class="panel">' + flex(tag(heading), hint(sub)) + body + '</section>'
-export const intro = (title: string, subtitle: string) =>
-  '<div class="question"><h2>' + title + '</h2><p>' + subtitle + '</p></div>'
 export const btn = (
   content: string,
   action: string,
@@ -44,71 +39,48 @@ export const btn = (
   content +
   '</button>'
 
-export function tiny(c: Card) {
-  return (
-    '<span class="tiny ' +
-    c.color +
-    '">' +
-    symbol(c.emblem) +
-    label(c) +
-    '<small>' +
-    serial(c) +
-    '</small></span>' +
-    (c.power ? '<span class="ability">' + c.power + '</span>' : '')
-  )
+export const choose = (key: string, caption: string, cls = 'soft') => btn(caption, 'select', key, cls)
+export const commit = (moves: Move[], m: Move, caption: string, cls = 'primary') => {
+  const i = moves.indexOf(m)
+  if (i < 0) throw Error('Move missing from this position')
+  return btn(caption, 'move', i, cls)
 }
-export function face(c: Card) {
+export const zone = (label: string, contents: string, extra = '') =>
+  '<section class="zone"><div class="heading">' + tag(label) + extra + '</div>' + contents + '</section>'
+export const row = (...contents: string[]) => '<div class="row">' + contents.join('') + '</div>'
+export function wording(c: Card) {
+  return [c.power, ...(c.extra ?? [])]
+    .flatMap((p) => (p ? ['<b>' + p + '</b> · ' + effects[p]] : []))
+    .join('<br>')
+}
+export function face(c: Card, expanded = false) {
   return (
-    '<span class="face ' +
+    '<span data-piece="c' +
+    c.id +
+    '" class="face ' +
     c.color +
-    '"><span class="corner">' +
+    (expanded ? ' large' : '') +
+    '">' +
+    '<span class="corners"><b>' +
     c.value +
-    '</span><span class="emblem">' +
+    '</b><span>' +
+    serial(c) +
+    '</span></span>' +
+    '<span class="seal">' +
     symbol(c.emblem) +
-    '</span><strong>' +
+    '</span>' +
+    '<span class="card-name">' +
     c.color +
     ' ' +
     c.emblem +
-    '</strong><span class="ref">' +
-    serial(c) +
-    (c.power ? ' · ' + c.power : '') +
-    '</span></span>'
+    '</span><span class="print">' +
+    (c.power ?? 'Plain') +
+    (c.extra ? ' +' : '') +
+    '</span>' +
+    (expanded && c.power
+      ? '<span class="effect">' + [c.power, ...(c.extra ?? [])].map((p) => effects[p]).join(' ') + '</span>'
+      : '') +
+    '</span>'
   )
 }
-
-// Buttons always refer to legal move indices. Groups narrow the choices without
-// committing a move. Back unwinds one choice, Undo rewinds one complete move.
-export class Menu {
-  moves: Move[]
-  choices: Move[]
-  constructor(moves: Move[], filter?: string) {
-    this.moves = moves
-    this.choices = filter ? filter.split('.').map((i) => moves[Number(i)]!) : moves
-  }
-  list(op: Move[0]) {
-    return this.choices.filter((m) => m[0] === op)
-  }
-  move(m: Move, caption: string, cls = 'choice') {
-    return btn(caption, 'move', this.moves.indexOf(m), cls)
-  }
-  group(items: Move[], caption: string, cls = 'soft') {
-    if (!items.length) return ''
-    return btn(caption, 'group', items.map((m) => this.moves.indexOf(m)).join('.'), cls)
-  }
-  // Skip redundant levels when only one value of a field is possible.
-  branch<T>(items: Move[], title: string, field: (m: Move) => T, display: (value: T, m: Move) => string) {
-    const groups = new Map<T, Move[]>()
-    for (const m of items) {
-      const key = field(m)
-      if (!groups.has(key)) groups.set(key, [])
-      groups.get(key)!.push(m)
-    }
-    if (groups.size < 2) return ''
-    return (
-      tag(title) +
-      '<div class="choices">' +
-      Array.from(groups, ([key, items]) => this.group(items, display(key, items[0]!), 'choice')).join('') +
-      '</div>'
-    )
-  }
-}
+export type Scene = { body: string; dock?: string; sheet?: { title: string; content: string } }
