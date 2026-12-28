@@ -80,5 +80,5 @@ export function sequence(t: Table, before: State, s: State, _m: Move): Sequence 
     html += `<div class="reveal-total" data-beat="${cues.length}">Needs cover <strong>${gaps.join(', ')}</strong></div>`
   }
   cues.push({ at: time })
-  return { html, start, cues, heading: 'Bell ' + bell + ' of 4', holdMs: 4500 }
+  return { html, start, cues, heading: 'Bell ' + bell + ' of 4' }
 }

@@ -10,7 +10,7 @@ Recruit thieves at a crowded fair and collect the target in crowns by the fourth
 
 ## Play
 
-Tap the deal name to reread its story or a portrait to learn about the character. At a bell the watch arrives, understudies take their places and payments count up. The completed result stays visible for about four seconds. Tap **Skip animation** during the reveal, **Continue** afterward, or press Escape at any time to return to the board early. Open **Rules** to turn these sequences off. They also respect reduced motion. After losing a standalone deal you can retry the same order and rank. A lost run still ends.
+Tap the deal name to reread its story or a portrait to learn about the character. At a bell the watch arrives, understudies take their places and payments count up. The result stays on screen until you tap or click anywhere, or press Escape. You can do this during the reveal, too. Open **Rules** to turn these sequences off. They also respect reduced motion. After losing a standalone deal you can retry the same order and rank. A lost run still ends.
 
 Tap **Tips** for a walkthrough of your own board. Use **Next** and **Back** or play a move at any time. New tips appear as you encounter new situations. **Skip tips** turns them off. Tap **Tips** to revisit the current position or open **Rules** to turn automatic tips back on or restart them. Players with a game already underway can opt in there. Tip preferences are separate from your moves and saves.
 
