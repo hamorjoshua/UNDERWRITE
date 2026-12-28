@@ -230,24 +230,17 @@ function undo() {
   drawBoard('play')
 }
 const tools = [
-  [
-    'deals',
-    'Deals',
-    '<rect x="4" y="5" width="13" height="16" rx="2"/><path d="M8 2h11a2 2 0 0 1 2 2v13M10 9l3 4-3 4-3-4Z"/>',
-  ],
-  ['undo', 'Undo', '<path d="M4 9h10a6 6 0 1 1 0 12H9M10 3 4 9l6 6"/>'],
-  ['history', 'Log', '<path d="M8 6h12M8 12h12M8 18h12M3 6h.5M3 12h.5M3 18h.5"/>'],
-  ['guide', 'Guide', '<circle cx="12" cy="12" r="9.5"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/>'],
-  ['rules', 'Rules', '<path d="M12 6Q9 3 2 4v15q7-1 10 2 3-3 10-2V4q-7-1-10 2v15"/>'],
+  ['deals', 'Deals'],
+  ['undo', 'Undo'],
+  ['history', 'Log'],
+  ['guide', 'Tips'],
+  ['rules', 'Rules'],
 ] as const
 function toolbar() {
   return tools
-    .map(([action, name, path]) =>
+    .map(([action, name]) =>
       btn(
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true">' +
-          path +
-          '</svg>' +
-          (action === 'guide' && table.set ? 'Tips' : name),
+        icon(name) + (action === 'guide' && !table.set ? 'Guide' : name),
         action === 'guide' && table.set ? 'tips' : action,
         '',
         'tool',
@@ -356,7 +349,7 @@ function drawBoard(reason: 'deal' | 'new' | 'play' | 'select' | 'guide', committ
       ? '<div class="book-line"><h1>' +
         title +
         '</h1>' +
-        btn(roster.title + ' <span aria-hidden="true">›</span>', 'playbill', '', 'roster-name') +
+        btn(roster.title + icon('Next'), 'playbill', '', 'roster-name') +
         '</div>'
       : '') +
     '<div class="scoreline">' +
@@ -406,7 +399,7 @@ function drawBoard(reason: 'deal' | 'new' | 'play' | 'select' | 'guide', committ
     (ended && !demo ? endPanel() : '') +
     (roster && !moves.length && !demo ? openingCard(roster) : '') +
     (roster && summary && !demo && !ended
-      ? btn('<span>' + summary + '</span><span aria-hidden="true">›</span>', 'history', '', 'last-turn')
+      ? btn('<span>' + summary + '</span>' + icon('Next'), 'history', '', 'last-turn')
       : '') +
     '<div class="table" ' +
     (demo ? 'inert' : '') +
@@ -419,7 +412,7 @@ function drawBoard(reason: 'deal' | 'new' | 'play' | 'select' | 'guide', committ
     ? '<div class="guidebar">' +
       btn('Previous', 'prev', '', 'soft', !demo.step) +
       btn('Resume', 'resume') +
-      btn('Step ›', 'step', '', 'primary', ended) +
+      btn('Step ' + icon('Next'), 'step', '', 'primary', ended) +
       '</div>'
     : (view.dock && !ended ? '<div class="dock">' + view.dock + '</div>' : '') +
       '<div class="tools">' +
@@ -521,15 +514,17 @@ function study(keep = false) {
     .join('')
   const powerUI = powers
     .slice(0, 6)
-    .map((p) =>
-      btn(
-        (enabled.includes(p) ? '✓ ' : '') + p,
+    .map((p) => {
+      const selected = enabled.includes(p)
+      return btn(
+        (selected ? icon('Selected') + ' ' : '') + p,
         'power',
         p,
-        enabled.includes(p) ? 'selected' : 'soft',
-        enabled.length === 3 && !enabled.includes(p)
+        selected ? 'selected' : 'soft',
+        enabled.length === 3 && !selected,
+        selected
       )
-    )
+    })
     .join('')
   show(
     'Classic studies',

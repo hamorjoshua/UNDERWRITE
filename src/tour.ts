@@ -1,3 +1,4 @@
+import { icon } from './icons.ts'
 import { btn } from './pieces.ts'
 import { title } from './print.ts'
 
@@ -155,7 +156,7 @@ export function createTour(app: HTMLElement, mark: string, prefs: Progress, save
       '<div class="tip-copy"><h2 id="tip-heading"></h2><p id="tip-description"></p></div><div class="tip-nav">' +
       btn(manual ? 'Close' : 'Skip tips', 'tip-stop', '', 'link-btn') +
       (index ? btn('Back', 'tip-back', '', 'back') : '') +
-      btn(index + 1 === steps.length ? 'Got it' : 'Next ›', 'tip-next', '', 'primary') +
+      btn(index + 1 === steps.length ? 'Got it' : 'Next ' + icon('Next'), 'tip-next', '', 'primary') +
       '</div></div>'
     bubble.querySelector('h2')!.textContent = step.title
     bubble.querySelector('p')!.textContent = step.text

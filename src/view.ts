@@ -1,3 +1,4 @@
+import { icon } from './icons.ts'
 import { bears, bonds, quote, reserveQuote, type State, type Move } from './game.ts'
 import type { Table } from './cards.ts'
 import {
@@ -234,7 +235,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
         )
       })
       .join('') || hint('Put a ward under cover to collect.'),
-    hint('Backer → Ward')
+    hint('Backer <span role="img" aria-label="covers">' + icon('Payment') + '</span> Ward')
   )
   const free = sheet('Free in the purse', s.purse)
   const market = sheet('Market', s.market, 'market')
