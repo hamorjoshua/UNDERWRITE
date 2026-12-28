@@ -31,9 +31,6 @@
   min-height: 44px;
   font: italic clamp(15px, 4vw, 18px) / 1.1 var(--serif);
 }
-.roster-name span {
-  font: 22px/1 var(--serif);
-}
 .named .scoreline {
   min-height: 37px;
   padding-block: 5px;
@@ -65,10 +62,6 @@
   margin: -6px auto 4px;
   min-height: 36px;
   background: transparent;
-}
-.last-turn span:last-child {
-  font: 20px/1 var(--serif);
-  color: #815a26;
 }
 .invitation,
 .playbill {
@@ -589,7 +582,7 @@
     flex-direction: column;
     gap: 2px;
   }
-  .forecast > span:last-child::after {
+  .forecast > span:last-child .sigil {
     display: none;
   }
   .named .warnings > div > span {

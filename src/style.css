@@ -193,9 +193,9 @@ button:disabled {
   color: var(--hue, var(--deep));
   font: 600 15px/1.3 var(--serif);
 }
-.stamp svg {
-  width: 16px;
-  height: 16px;
+.stamp .sigil {
+  width: 20px;
+  height: 20px;
 }
 .Red {
   --hue: #a43128;
@@ -322,9 +322,23 @@ button:disabled {
   line-height: 1.2;
   padding: 7px 0;
 }
-.tool svg {
-  width: 21px;
-  height: 21px;
+.tool .sigil {
+  width: 25px;
+  height: 25px;
+}
+.roster-name .sigil,
+.last-turn .sigil,
+.guidebar .sigil,
+.tip-nav .sigil,
+.options .sigil {
+  width: 18px;
+  height: 18px;
+}
+.roster-name .sigil,
+.guidebar .sigil,
+.tip-nav .sigil,
+.options .sigil {
+  filter: drop-shadow(0 0 1px #fff5ce) drop-shadow(0 0 1px #fff5ce);
 }
 .guidebar {
   padding: 8px 10px;
@@ -467,13 +481,24 @@ dialog::backdrop {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  gap: 2px;
   width: 100%;
-  padding: 0 5px;
+  padding: 0 3px;
   font: 500 12px/1.1 system-ui;
 }
 .corners b {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
   font: 600 21px/1 var(--serif);
+}
+.corners .sigil {
+  width: 0.78em;
+  height: 0.78em;
+}
+.print .sigil {
+  width: 1.15em;
+  height: 1.15em;
 }
 .seal {
   display: grid;
@@ -483,16 +508,13 @@ dialog::backdrop {
   outline: 1px solid currentColor;
   outline-offset: 1px;
   border-radius: 50%;
-  background: repeating-conic-gradient(currentColor 0deg 1.4deg, transparent 1.4deg 8deg);
+  border: 2px solid currentColor;
+  background: var(--ivory);
   margin-bottom: 3px;
 }
-.seal svg {
-  background: var(--ivory);
-  width: 78%;
-  height: 78%;
-  padding: 9%;
-  border-radius: 50%;
-  border: 1px solid currentColor;
+.seal .sigil {
+  width: 89%;
+  height: 89%;
 }
 .card-name {
   font-size: 13px;

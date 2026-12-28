@@ -1,10 +1,13 @@
 /* Symbols accompany their printed labels, including in the detail drawer. */
 .sigil {
   display: inline-block;
-  width: 1.12em;
-  height: 1.12em;
+  width: 1.35em;
+  height: 1.35em;
   flex: none;
   vertical-align: middle;
+  background-image: url('./marks.webp');
+  background-size: 1000% 500%;
+  background-repeat: no-repeat;
 }
 #app.named > main {
   background: radial-gradient(100% 60% at 50% 18%, #fffdf3, #f7efdf 96%);
@@ -13,10 +16,6 @@
   font-weight: 550;
   padding: 6px 0;
   gap: 3px;
-}
-.named .tool svg {
-  width: 20px;
-  height: 20px;
 }
 
 .scoreline {
@@ -45,8 +44,8 @@
   white-space: nowrap;
 }
 .tally .sigil {
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
 }
 .tally .eyebrow {
   font: 650 11px system-ui;
@@ -163,9 +162,9 @@
   backface-visibility: hidden;
 }
 .card-back {
-  border: 3px solid #fff4d5;
+  border: 2px solid #fff4d5;
   border-radius: 7px;
-  background: var(--deep) url('./back.svg') center / 100% 100% no-repeat;
+  background: var(--deep) url('./back.webp') center / 100% 100% no-repeat;
   box-shadow: 0 0 0 1px #5f471c;
 }
 .old-print {
@@ -244,11 +243,9 @@
 }
 .badge {
   position: absolute;
-  right: 2px;
-  top: 2px;
-  background: var(--deep);
-  color: #fec460;
-  padding: 3px;
+  right: 1px;
+  top: 1px;
+  width: 21px;
 }
 .caption {
   display: flex;
@@ -368,13 +365,13 @@
   padding: 9px 0;
   list-style: none;
 }
-.cast-list summary::after {
-  content: '+';
-  color: var(--deep);
-  font-size: 22px;
+.cast-list summary > .sigil {
+  width: 23px;
+  height: 23px;
 }
-.cast-list details[open] summary::after {
-  content: '–';
+.cast-list details:not([open]) [data-mark='Collapse'],
+.cast-list details[open] [data-mark='Expand'] {
+  display: none;
 }
 .bio {
   display: grid;
@@ -385,7 +382,7 @@
   .named .dock {
     max-height: 44dvh;
   }
-  .tool svg {
+  .tool .sigil {
     display: none;
   }
   .tool {
@@ -420,16 +417,6 @@
   background: #8b1f12;
 }
 
-/* Show the same swatch or act on the watch notice and the affected cards. */
-.swatch {
-  display: inline-block;
-  flex: none;
-  width: 0.67em;
-  height: 0.67em;
-  border-radius: 50%;
-  background: var(--hue);
-  box-shadow: 0 0 0 1px #ffffffb0;
-}
 .watch-coat .home,
 .watch-act .duty {
   background: #fae3d6;
@@ -461,6 +448,11 @@
   align-content: center;
   background: #892b1f;
   color: #fffae7;
+}
+.warnings > div:first-child .sigil {
+  background-color: #fff5dc;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #fff5dc;
 }
 .warnings > div:last-child {
   border-left: 1px solid #d6c09a;
@@ -609,12 +601,10 @@
   letter-spacing: 0.02em;
   border: none;
 }
-.broken {
-  border: 2px solid;
-  border-radius: 50%;
-  width: 21px;
-  height: 21px;
-  font: 700 18px/15px system-ui;
+.broken .sigil {
+  display: block;
+  width: 25px;
+  height: 25px;
 }
 .risk {
   grid-column: 1/-1;
@@ -795,40 +785,25 @@
   font-size: clamp(13px, 3.6vw, 15px);
 }
 
-/* Small engraved marks keep the illustration and printed value visible. */
+/* Leave the value clear even when a ribbon adds a second medallion. */
 .insignia {
   position: absolute;
   bottom: 2px;
   right: 2px;
   display: flex;
-  gap: 2px;
-  font-size: 12px;
+  max-width: calc(100% - 29px);
+  gap: 1px;
 }
 .insignia > span {
-  display: grid;
-  place-items: center;
-  width: 1.55em;
-  height: 1.55em;
-  border-radius: 50%;
-  background: #fff6da;
-  color: var(--deep);
-  border: 1px solid #bc9552;
-  box-shadow: 0 0 0 1px #38250c;
+  width: 23px;
+  min-width: 0;
 }
-.insignia .Bonus {
-  color: #80520e;
-}
-.insignia .Ready {
-  color: #ffe28c;
-  background: var(--deep);
-  border-color: #ffe4a0;
-}
-.insignia .Spent {
-  background: #dedacc;
-  color: #585443;
-}
+.badge .sigil,
 .insignia .sigil {
-  stroke-width: 2.3;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
 }
 .talent-key {
   display: grid;
@@ -841,11 +816,6 @@
 .talent .sigil {
   margin-top: -2px;
 }
-@media (max-width: 360px) {
-  .insignia {
-    font-size: 10px;
-  }
-}
 .named .dock {
   grid-template-columns: minmax(0, 1fr);
   scroll-padding-top: 6px;
@@ -853,9 +823,20 @@
 
 .partner .insignia,
 .strip .insignia {
-  top: 2px;
+  top: 1px;
+  right: 1px;
   bottom: auto;
-  font-size: 9px;
+  max-width: calc(100% - 2px);
+}
+.partner .insignia > span,
+.strip .insignia > span {
+  width: 17px;
+}
+.partner .badge,
+.strip .badge {
+  top: auto;
+  bottom: 1px;
+  width: min(16px, 32%);
 }
 .forecast {
   width: 100%;
@@ -882,10 +863,6 @@
 }
 .forecast strong {
   font: 700 19px/1 var(--serif);
-}
-.forecast > span:last-child::after {
-  content: '›';
-  font: 20px/1 var(--serif);
 }
 .forecast.selected {
   background: var(--wash);

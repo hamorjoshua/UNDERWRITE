@@ -84,7 +84,7 @@
   height: 3px;
   border-block: 1px solid var(--line);
 }
-.tip-line span {
+.tip-line span:not(.sigil) {
   order: 1;
   color: var(--sub);
   letter-spacing: 0.04em;

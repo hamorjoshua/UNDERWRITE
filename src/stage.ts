@@ -125,7 +125,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
           `<span>Bell ${bell}</span>
          <span>Covered <strong>${billNow.covered}</strong></span>
          <span class="${billNow.risk ? 'unsafe' : ''}">At risk <strong>${billNow.risk}</strong></span>
-         <span>Potential <strong>${billNow.potential}</strong></span>`,
+         <span>Potential <strong>${billNow.potential}</strong>${icon('Next')}</span>`,
           'forecast' + (selection === 'forecast' ? ' selected' : '')
         )
       : ''
@@ -164,7 +164,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
       let warning = ''
       if (trouble) {
         const label = backer === null ? 'Exposed' : 'Banned'
-        cord = `<span class="broken" aria-hidden="true">×</span><b>${label}</b>`
+        cord = `<span class="broken" aria-hidden="true">${icon('Exposed')}</span><b>${label}</b>`
         const mark = danger && risk ? traitIcon(risk) : icon('Crown')
         const stake = bonus > 0 ? '+' + bonus + ' bonus' : crowns(base)
         const baseNote = bonus > 0 ? ' Base ' + base + ' · ' + amount + ' total.' : ''
@@ -201,7 +201,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
             ({ ward, backer, payment }) =>
               row(
                 face(card(backer), 'strip', [], false),
-                '<b>→</b>',
+                '<b role="img" aria-label="paid for">' + icon('Payment') + '</b>',
                 face(card(ward), 'strip', [], false),
                 '<strong>+' + payment + '</strong>'
               ) +
