@@ -7,7 +7,7 @@ export type Sequence = {
   heading: string
   start: number
   cues: { at: number; score?: number }[]
-  duration: number
+  holdMs: number
 }
 
 export function playSequence(app: HTMLElement, scene: Sequence, target: number, done: () => void) {
@@ -47,9 +47,13 @@ export function playSequence(app: HTMLElement, scene: Sequence, target: number, 
           duration: 300,
         })
       }
+      // A late cue on a busy device should still leave time to read the result.
+      if (i === scene.cues.length - 1) {
+        skip.textContent = 'Continue'
+        timers.push(window.setTimeout(done, scene.holdMs))
+      }
     }, at)
   )
-  timers.push(window.setTimeout(done, scene.duration))
   return () => {
     timers.forEach(clearTimeout)
     const focused = document.activeElement === skip

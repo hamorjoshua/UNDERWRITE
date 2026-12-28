@@ -57,7 +57,7 @@ export function sequence(t: Table, before: State, s: State, _m: Move): Sequence 
   if (subs.length && arriving) {
     html += `<p class="sub-call" data-beat="${cues.length}">${subs.map(({ ward, backer }) => n(backer) + ' stands in for ' + n(ward)).join(' · ')}</p>`
     cues.push({ at: time })
-    time += 620
+    time += 800
   }
   if (paid) {
     let running = start
@@ -70,7 +70,7 @@ export function sequence(t: Table, before: State, s: State, _m: Move): Sequence 
         <b>+${payment}${bonus ? '<small>+' + bonus + ' bonus</small>' : ''}</b></div>`
       running += payment
       cues.push({ at: time, score: running })
-      time += 440
+      time += 650
     }
     html += `<div class="reveal-total" data-beat="${cues.length}">Bell ${bell} takings <b>${icon('Crown')} +${total}</b></div>`
   } else {
@@ -80,5 +80,5 @@ export function sequence(t: Table, before: State, s: State, _m: Move): Sequence 
     html += `<div class="reveal-total" data-beat="${cues.length}">Needs cover <strong>${gaps.join(', ')}</strong></div>`
   }
   cues.push({ at: time })
-  return { html, start, cues, heading: 'Bell ' + bell + ' of 4', duration: time + 880 }
+  return { html, start, cues, heading: 'Bell ' + bell + ' of 4', holdMs: 4500 }
 }

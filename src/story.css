@@ -278,6 +278,7 @@
 }
 .skip-sequence {
   flex: none;
+  min-width: 10rem;
   min-height: 44px;
   margin-inline: auto;
 }
