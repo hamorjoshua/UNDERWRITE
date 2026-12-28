@@ -139,3 +139,22 @@ test('a ribbon keeps its own mark even after a once-only action is spent', () =>
   assert.deepEqual(talentMarks(c, s, [['reissue', 0]]), ['Ready', 'Bonus'])
   assert.deepEqual(talentMarks(c, { ...s, reissued: [0] }, []), ['Spent', 'Bonus'])
 })
+
+test('pairing labels distinguish risk, duration and loss without removing options', () => {
+  const pair = position(0, 1).view('c1').dock!
+  assert.match(pair, /class="threatened".*At risk.*Orso barred/)
+  const book = position(0, 3).view('c1').dock!
+  assert.match(book, /class="temporary".*One bell.*Book Penny Posy/)
+  assert.match(book, /Permanent.*Turn in Sable/)
+  assert.match(book, /Jail.*Send Sable to jail/)
+  const gap = position(0, 13).view().dock!
+  assert.match(gap, /class="covered".*Covered.*The Whistler/)
+  assert.match(gap, /Jail.*Allow arrest/)
+})
+
+test('the receipt names the actual understudy before showing the next watch', () => {
+  const { body } = position(0, 6).view()
+  assert.match(body, /Penny Posy stood in for Sable/)
+  assert.ok(body.indexOf('This bell · 8 crowns') < body.indexOf('Coming up · Bell 2'))
+  assert.match(body, /Coming up · Bell 2.*?[\s\S]*Green decoys/)
+})

@@ -10,7 +10,11 @@ Recruit thieves at a crowded fair and collect the target in crowns by the fourth
 
 ## Play
 
+Tap the deal name to reread its story or a portrait to learn about the character. At a bell the watch arrives, understudies take their places and payments count up. Tap **Skip animation** or press Escape to go straight to the board. Open **Rules** to turn these sequences off. They also respect reduced motion. After losing a standalone deal you can retry the same order and rank. A lost run still ends.
+
 Tap **Tips** for a walkthrough of your own board. Use **Next** and **Back** or play a move at any time. New tips appear as you encounter new situations. **Skip tips** turns them off. Tap **Tips** to revisit the current position or open **Rules** to turn automatic tips back on or restart them. Players with a game already underway can opt in there. Tip preferences are separate from your moves and saves.
+
+Labels on the pairing buttons distinguish covered work from earnings at risk. **One bell** marks a temporary arrangement. Permanent losses and jail are marked separately. The receipt lists the actual decoys and bonuses, followed by the next watch.
 
 **Preview a recruit.** Tap a portrait at the fair to see jobs with the crew you already have. Solid gold outlines mark partners and dashed ones mark understudies. Only **Recruit** takes the thief. Tap the bell forecast to see who can earn, what is at risk and which bonuses depend on the decoy. The potential total values threatened pairs before repairs. A change of decoy can change that total.
 
