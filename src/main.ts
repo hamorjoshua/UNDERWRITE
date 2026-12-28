@@ -4,7 +4,7 @@ import { inscription, powers, presets, type Power } from './cards.ts'
 import { deals } from './deals.ts'
 import { cast, orders, rosters, print, setID, setName, title } from './print.ts'
 import { icon } from './icons.ts'
-import { directory } from './faces.ts'
+import { directory, legend } from './faces.ts'
 import * as stage from './stage.ts'
 import * as archive from './view.ts'
 import './world.css'
@@ -333,8 +333,7 @@ function drawBoard(reason: 'deal' | 'new' | 'play' | 'select' | 'guide') {
   }
   if (view.sheet && !demo) show(view.sheet.title, view.sheet.content, dialog.open)
   if (!demo && reason === 'play') {
-    const update = app.querySelector<HTMLElement>('.live')
-    if (update) update.textContent = last + ' · ' + points + ' of ' + t.target
+    live.textContent = last + ' · ' + points + ' of ' + t.target
   }
   if (before.size || reason === 'deal') animate(main, before)
 }
@@ -526,6 +525,7 @@ function select(button: HTMLButtonElement) {
           '</ol><p>In live play the guide uses another shuffle until the deal ends. Undo stops at a reveal or the end of a deal. Practice has unrestricted undo and its own guides.</p>' +
           (table.set ? btn('Meet the cast · ' + cast.length, 'cast') : '') +
           '<h3>Abilities</h3>' +
+          (table.set ? legend() : '') +
           powers
             .map(
               (p) =>
