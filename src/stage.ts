@@ -97,7 +97,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
     return choose(
       selected === id ? '' : 'c' + id,
       face(card(id), style + watch, marks(id)),
-      'portrait-btn' + (selected === id ? ' focused' : '') + match,
+      'portrait-btn' + (selected === id ? ' focused' : '') + match
     )
   }
   const rack = (ids: number[]) =>
@@ -118,16 +118,17 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
        </div>`
     : ''
   const bell = s.auditsPaid + 1
-  const totals = risk && rows.length
-    ? choose(
-        selection === 'forecast' ? '' : 'forecast',
-        `<span>Bell ${bell}</span>
+  const totals =
+    risk && rows.length
+      ? choose(
+          selection === 'forecast' ? '' : 'forecast',
+          `<span>Bell ${bell}</span>
          <span>Covered <strong>${billNow.covered}</strong></span>
          <span class="${billNow.risk ? 'unsafe' : ''}">At risk <strong>${billNow.risk}</strong></span>
          <span>Potential <strong>${billNow.potential}</strong></span>`,
-        'forecast' + (selection === 'forecast' ? ' selected' : ''),
-      )
-    : ''
+          'forecast' + (selection === 'forecast' ? ' selected' : '')
+        )
+      : ''
   const stage = {
     market: 'Recruit a thief',
     pledge: 'Give the crew a job',
@@ -196,16 +197,18 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
     s.stage === 'statement'
       ? '<div class="receipt">' +
         s.statement
-          .map(({ ward, backer, payment }) =>
-            row(
-              face(card(backer), 'strip', [], false),
-              '<b>→</b>',
-              face(card(ward), 'strip', [], false),
-              '<strong>+' + payment + '</strong>',
-            ) + (payment > card(ward).value
-              ? hint(n(ward) + ' · ' + breakdown(ward, payment))
-              : ''
-            ),
+          .map(
+            ({ ward, backer, payment }) =>
+              row(
+                face(card(backer), 'strip', [], false),
+                '<b>→</b>',
+                face(card(ward), 'strip', [], false),
+                '<strong>+' + payment + '</strong>'
+              ) +
+              (s.bonds[ward] !== undefined && s.bonds[ward] !== backer
+                ? hint(n(backer) + ' stood in for ' + n(ward))
+                : '') +
+              (payment > card(ward).value ? hint(n(ward) + ' · ' + breakdown(ward, payment)) : '')
           )
           .join('') +
         tag('This bell · ' + crowns(s.statement.reduce((a, p) => a + p.payment, 0))) +
@@ -219,9 +222,15 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
       ? tag(s.adjusted ? 'Adjustment used' : 'One adjustment available')
       : ''
   const upcoming = s.stage !== 'market' && moves.length > 0 ? others('Still at the fair', s.market) : ''
+  const ahead =
+    s.stage === 'statement' && risk
+      ? '<section class="next-watch">' + tag('Coming up · Bell ' + bell) + warnings + totals + '</section>'
+      : ''
+  // Without any pairs yet, let the crew sit alongside the recruits on wide screens.
+  const split = offers && !bill && !rooms
   const body =
-    warnings + totals +
-    `<div class="fairground"><section>${playbill}${offers}${receipts}${pick}${free}</section><section>${bill}${rooms}${upcoming}</section></div>`
+    (s.stage === 'statement' ? '' : warnings + totals) +
+    `<div class="fairground"><section>${playbill}${offers}${receipts}${ahead}${pick}${split ? '' : free}</section><section>${split ? free : bill}${rooms}${upcoming}</section></div>`
   const bells = t.audits.length - s.auditsPaid
   const loss = (id: number) => `${card(id).value} base × ${bells} ${bells === 1 ? 'bell' : 'bells'} at stake`
   // Preserve the exposed worker in the fixed drawer even when the bill is off screen.
@@ -245,10 +254,15 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
       return `<li>${image(person(card(other)))}<div><b>${role} ${n(other)}</b>
         ${hint(note + (booking ? '' : alerts([worker, decoy])))}</div><span>${total}</span></li>`
     })
-    return row(tag('Possible jobs · ' + entries.length), tag('Crew at bell ' + bell)) +
-      '<ul class="quotes">' + entries.join('') + '</ul>'
+    return (
+      row(tag('Possible jobs · ' + entries.length), tag('Crew at bell ' + bell)) +
+      '<ul class="quotes">' +
+      entries.join('') +
+      '</ul>'
+    )
   }
   function choice(m: Move, id: number) {
+    const kind = (label: string) => '<span class="term">' + label + '</span>'
     const change = () => '<span class="change">' + bellChange(t, s, m, billNow) + '</span>'
     switch (m[0]) {
       case 'secure':
@@ -256,36 +270,64 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
       case 'bridge': {
         const [, worker, decoy] = m
         const other = worker === id ? decoy : worker
-        const action = m[0] === 'bridge' ? 'One bell · both return free' : worker === id ? 'Decoy' : 'Worker'
+        const action = worker === id ? 'Decoy' : 'Worker'
         const amount = quote(t, s, worker, decoy)
-        const take = threat(decoy)
-          ? n(decoy) + ' barred · ' + amount + ' at risk'
-          : breakdown(worker, amount)
-        return commit(moves, m, `${action} · ${n(other)}${hint(take + alerts([worker, decoy]))}${change()}`)
+        const take = threat(decoy) ? n(decoy) + ' barred · ' + amount + ' at risk' : breakdown(worker, amount)
+        const exposed = alerts([worker, decoy])
+        const note = m[0] === 'bridge' ? ' · both return free' : exposed
+        const label = threat(decoy)
+          ? 'At risk'
+          : m[0] === 'bridge'
+            ? 'One bell'
+            : exposed
+              ? 'Moves cover'
+              : 'Covered'
+        const cls = threat(decoy) || exposed ? 'threatened' : m[0] === 'bridge' ? 'temporary' : 'covered'
+        return commit(
+          moves,
+          m,
+          kind(label) + `${action} · ${n(other)}${hint(take + note)}${change()}`,
+          cls
+        )
       }
       case 'standby': {
         const amount = reserveQuote(t, s, m[1], m[2])
         const bonus = amount > card(m[1]).value ? hint(breakdown(m[1], amount)) : ''
-        return commit(moves, m, explain(t, s, m) + bonus + hint('Original pair returns') + change(), 'secondary')
+        return commit(
+          moves,
+          m,
+          kind('One bell') + explain(t, s, m) + bonus + hint('Original pair returns') + change(),
+          'temporary'
+        )
       }
       case 'default':
         return commit(
           moves,
           m,
-          'Allow arrest · 0 crowns' + hint(n(id) + ' loses future takes until freed.') + change(),
-          'warn',
+          kind('Jail') +
+            'Allow arrest · 0 crowns' +
+            hint(n(id) + ' loses future takes until freed.') +
+            change(),
+          'warn'
         )
       case 'settle':
       case 'release':
-        return commit(moves, m, explain(t, s, m) + change(), 'warn')
+        return commit(
+          moves,
+          m,
+          kind(m[0] === 'settle' ? 'Permanent' : 'Jail') + explain(t, s, m) + change(),
+          'warn'
+        )
       case 'salvage':
       case 'redeem':
-        return commit(moves, m, explain(t, s, m), 'warn')
+        return commit(moves, m, kind(m[0] === 'salvage' ? 'Permanent' : 'Trade') + explain(t, s, m), 'warn')
       default:
         return commit(moves, m, explain(t, s, m))
     }
   }
   let dock = ''
+  const story =
+    selected >= 0 && card(selected) ? '<p class="story">' + person(card(selected)).story + '</p>' : ''
   if (focus !== undefined) {
     const tabs =
       gaps.length > 1
@@ -297,12 +339,20 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
       .filter((m) => m[1] === focus)
       .map((m) => choice(m, focus))
       .join('')
-    const inspecting = selected >= 0 ? row(detail(card(selected)), close) + wording(card(selected), marks(selected)) : ''
+    const inspecting =
+      selected >= 0 ? row(detail(card(selected)), close) + wording(card(selected), marks(selected)) : ''
     dock = `<div class="gap-title">${detail(card(focus))}${tag(loss(focus))}</div>${tabs}${inspecting}${matchHint}<div class="intervene">${options}</div>`
   } else if (offer) {
     const recruit = commit(moves, offer, 'Recruit<span class="live"> ' + n(selected) + '</span>')
-    dock = '<div class="recruit-choice">' + detail(card(selected)) + recruit + close + '</div>' +
-      wording(card(selected), marks(selected)) + previewList()
+    dock =
+      '<div class="recruit-choice">' +
+      detail(card(selected)) +
+      recruit +
+      close +
+      '</div>' +
+      wording(card(selected), marks(selected)) +
+      story +
+      previewList()
   } else if (selected >= 0 && card(selected)) {
     const actions = moves.filter((m) => m[1] === selected || m[2] === selected)
     const context =
@@ -317,7 +367,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
         const amount = booked ? reserveQuote(t, s, selected, context) : quote(t, s, selected, context)
         const standIn = booked || s.returning[selected] !== undefined
         gain = hint(
-          n(context) + (standIn ? ' stands in' : ' covers') + ' · ' + crowns(amount) + ' at the bell',
+          n(context) + (standIn ? ' stands in' : ' covers') + ' · ' + crowns(amount) + ' at the bell'
         )
       }
     }
@@ -337,17 +387,27 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
       '<div class="intervene">' +
       actions
         .sort((a, b) => Number(b[0] === 'standby') - Number(a[0] === 'standby'))
-        .map((m) => choice(m, selected)).join('') +
+        .map((m) => choice(m, selected))
+        .join('') +
       '</div>'
   }
   if (totals && selection === 'forecast') {
-    dock = row(tag('Bell ' + bell + ' · projected crowns'), close) +
-      hint('Covered pairs pay at the bell. Potential includes the current value of threatened pairs. A new decoy can change the bonus.') +
-      '<ul class="quotes">' + rows.map(({ ward, trouble, amount }) =>
-        `<li><div><b>${n(ward)}</b>${hint(breakdown(ward, amount))}</div>
+    dock =
+      row(tag('Bell ' + bell + ' · projected crowns'), close) +
+      hint(
+        'Covered pairs pay at the bell. Potential includes the current value of threatened pairs. A new decoy can change the bonus.'
+      ) +
+      '<ul class="quotes">' +
+      rows
+        .map(
+          ({ ward, trouble, amount }) =>
+            `<li><div><b>${n(ward)}</b>${hint(breakdown(ward, amount))}</div>
         <span class="${trouble ? 'unsafe' : ''}">${trouble ? 'At risk' : 'Covered'} · ${amount}</span></li>`
-      ).join('') + '</ul>'
+        )
+        .join('') +
+      '</ul>'
   }
+  if (!offer && dock) dock += story
   for (const m of moves) if (m[0] === 'next' || m[0] === 'hold') dock += commit(moves, m, explain(t, s, m))
   return { body, dock }
 }

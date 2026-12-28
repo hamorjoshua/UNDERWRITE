@@ -1,0 +1,67 @@
+import { btn, tag } from './pieces.ts'
+
+// Times are offsets from the start of the reveal. The engine has already
+// finished and saved the move. Only this presentation owns temporary totals.
+export type Sequence = {
+  html: string
+  heading: string
+  start: number
+  cues: { at: number; score?: number }[]
+  duration: number
+}
+
+export function playSequence(app: HTMLElement, scene: Sequence, target: number, done: () => void) {
+  const main = app.querySelector('main')!
+  const meter = app.querySelector<HTMLElement>('.meter i')!
+  const total = app.querySelector<HTMLElement>('.amount')!
+  const turn = app.querySelector<HTMLElement>('.turn-label')!
+  const final = { turn: turn.innerHTML, score: total.textContent!, width: meter.style.width }
+  const layer = document.createElement('section')
+  layer.className = 'sequence-stage'
+  layer.setAttribute('aria-label', scene.heading)
+  layer.innerHTML =
+    '<div class="performance">' +
+    scene.html +
+    '</div>' +
+    btn('Skip animation', 'skip-sequence', '', 'link-btn skip-sequence')
+  main.inert = true
+  app.classList.add('performing')
+  app.append(layer)
+  turn.innerHTML = tag(scene.heading)
+  function showScore(points: number) {
+    total.textContent = String(points)
+    meter.style.width = Math.min(100, (100 * points) / target) + '%'
+  }
+  showScore(scene.start)
+  const skip = layer.querySelector('button')!
+  skip.focus({ preventScroll: true })
+  const timers = scene.cues.map(({ at, score }, i) =>
+    window.setTimeout(() => {
+      for (const el of layer.querySelectorAll<HTMLElement>(`[data-beat="${i}"]`)) {
+        el.classList.add('shown')
+        el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }
+      if (score !== undefined) {
+        showScore(score)
+        total.animate([{ color: '#fff', transform: 'scale(1.22)' }, { transform: 'scale(1)' }], {
+          duration: 300,
+        })
+      }
+    }, at)
+  )
+  timers.push(window.setTimeout(done, scene.duration))
+  return () => {
+    timers.forEach(clearTimeout)
+    const focused = document.activeElement === skip
+    layer.remove()
+    main.inert = false
+    app.classList.remove('performing')
+    total.textContent = final.score
+    meter.style.width = final.width
+    turn.innerHTML = final.turn
+    if (focused)
+      main
+        .querySelector<HTMLElement>('.result button, .last-turn, .table button')
+        ?.focus({ preventScroll: true })
+  }
+}
