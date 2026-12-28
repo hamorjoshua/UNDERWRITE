@@ -230,7 +230,10 @@
   }
 }
 
-/* A short, skippable reveal in the frame's play area. */
+/* The full screen dismisses the reveal, including the margins. */
+.performing {
+  cursor: pointer;
+}
 .performing .dock,
 .performing .interventions {
   display: none;

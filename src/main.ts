@@ -623,11 +623,7 @@ function resume() {
 function select(button: HTMLButtonElement) {
   const { action, key: id = '' } = button.dataset,
     n = Number(id)
-  if (stopSequence && action !== 'skip-sequence') clearSequence()
   switch (action) {
-    case 'skip-sequence':
-      finishSequence()
-      break
     case 'playbill':
       playbill()
       break

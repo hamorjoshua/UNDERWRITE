@@ -1,4 +1,4 @@
-import { btn, tag } from './pieces.ts'
+import { tag } from './pieces.ts'
 
 // Times are offsets from the start of the reveal. The engine has already
 // finished and saved the move. Only this presentation owns temporary totals.
@@ -7,11 +7,11 @@ export type Sequence = {
   heading: string
   start: number
   cues: { at: number; score?: number }[]
-  duration: number
 }
 
 export function playSequence(app: HTMLElement, scene: Sequence, target: number, done: () => void) {
   const main = app.querySelector('main')!
+  const board = app.querySelectorAll<HTMLElement>(':scope > header, :scope > main, :scope > footer')
   const meter = app.querySelector<HTMLElement>('.meter i')!
   const total = app.querySelector<HTMLElement>('.amount')!
   const turn = app.querySelector<HTMLElement>('.turn-label')!
@@ -19,12 +19,10 @@ export function playSequence(app: HTMLElement, scene: Sequence, target: number, 
   const layer = document.createElement('section')
   layer.className = 'sequence-stage'
   layer.setAttribute('aria-label', scene.heading)
-  layer.innerHTML =
-    '<div class="performance">' +
-    scene.html +
-    '</div>' +
-    btn('Skip animation', 'skip-sequence', '', 'link-btn skip-sequence')
-  main.inert = true
+  const action = matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'
+  layer.innerHTML = `<div class="performance">${scene.html}</div>
+    <button type="button" class="link-btn skip-sequence">${action} anywhere to continue</button>`
+  for (const region of board) region.inert = true
   app.classList.add('performing')
   app.append(layer)
   turn.innerHTML = tag(scene.heading)
@@ -33,8 +31,16 @@ export function playSequence(app: HTMLElement, scene: Sequence, target: number, 
     meter.style.width = Math.min(100, (100 * points) / target) + '%'
   }
   showScore(scene.start)
-  const skip = layer.querySelector('button')!
-  skip.focus({ preventScroll: true })
+  // Capture the whole click, including taps over the toolbar. A scroll or a
+  // press alone must never dismiss the result or activate the next board.
+  function dismiss(event: MouseEvent) {
+    event.preventDefault()
+    event.stopPropagation()
+    done()
+  }
+  document.addEventListener('click', dismiss, true)
+  const prompt = layer.querySelector('button')!
+  prompt.focus({ preventScroll: true })
   const timers = scene.cues.map(({ at, score }, i) =>
     window.setTimeout(() => {
       for (const el of layer.querySelectorAll<HTMLElement>(`[data-beat="${i}"]`)) {
@@ -49,12 +55,12 @@ export function playSequence(app: HTMLElement, scene: Sequence, target: number, 
       }
     }, at)
   )
-  timers.push(window.setTimeout(done, scene.duration))
   return () => {
+    document.removeEventListener('click', dismiss, true)
     timers.forEach(clearTimeout)
-    const focused = document.activeElement === skip
+    const focused = document.activeElement === prompt
     layer.remove()
-    main.inert = false
+    for (const region of board) region.inert = false
     app.classList.remove('performing')
     total.textContent = final.score
     meter.style.width = final.width
