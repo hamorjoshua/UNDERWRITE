@@ -282,13 +282,6 @@ button:disabled {
   height: 1px;
   overflow: hidden;
 }
-.travel {
-  position: fixed !important;
-  pointer-events: none !important;
-  z-index: 999 !important;
-  transform-origin: top left !important;
-  visibility: visible !important;
-}
 #app > footer {
   box-shadow:
     0 -1px var(--line),

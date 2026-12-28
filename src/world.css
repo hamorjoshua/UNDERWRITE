@@ -1,44 +1,129 @@
-/* All cards use the same painted face. The surrounding frame is responsible
-   for safe areas, so the canopy can shrink without altering the scroll area. */
-.canopy {
-  max-width: 590px;
-  height: clamp(88px, 25vw, 127px);
+/* Keep game state in a single line above the play surface. */
+.scoreline {
+  max-width: 1030px;
   margin: auto;
-  background: url('/art/canopy.webp') center top / 100% 100% no-repeat;
+  padding: 7px clamp(8px, 3vw, 24px);
   display: flex;
-  flex-direction: column;
-  justify-content: center;
   align-items: center;
-  padding-top: clamp(17px, 5vw, 26px);
-  gap: 4px;
+  justify-content: space-between;
+  gap: 6px;
+  color: #fff6de;
 }
-.canopy h1 {
-  font: bold clamp(20px, 6.1vw, 37px)/1.05 var(--serif);
-  letter-spacing: -0.038em;
+.scoreline h1 {
+  font: bold 21px/1.1 var(--serif);
+}
+.scoreline .eyebrow {
+  color: inherit;
+  letter-spacing: 0.045em;
 }
 .tally {
   display: flex;
   align-items: center;
-  gap: 7px;
-  line-height: 1;
+  gap: 6px;
+  color: #ffe09a;
   font-size: 18px;
-}
-.tally .eyebrow {
-  color: inherit;
-  letter-spacing: 0.1em;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 .tally b span {
   font-size: 15px;
   font-weight: 500;
 }
-.named .status {
-  padding: 10px 0;
+@media (max-width: 759px) {
+  .scoreline h1 {
+    position: absolute;
+    clip-path: inset(100%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .scoreline .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.01em;
+  }
+  .tally {
+    gap: 4px;
+    font-size: 16px;
+  }
+  .tally b span {
+    font-size: 13px;
+  }
+}
+.wrap {
+  position: relative;
 }
 .named .wrap {
-  padding-inline: clamp(10px, 3vw, 24px);
+  padding: 10px clamp(8px, 2.5vw, 24px);
 }
 .named .table * {
   min-width: 0;
+}
+.named .last {
+  padding: 4px 6px;
+  margin-top: 8px;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  font-size: 13px;
+}
+.named .last .eyebrow {
+  display: inline;
+  margin-right: 6px;
+}
+.named .heading {
+  margin-bottom: 6px;
+}
+.named .zone {
+  margin-top: 10px;
+}
+.named .compact .zone {
+  margin-top: 7px;
+}
+.named .compact .heading {
+  padding-block: 3px;
+  margin-bottom: 5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .portrait-btn {
+    transition: transform 120ms ease;
+  }
+  @media (hover: hover) {
+    .portrait-btn:hover:not(:active) {
+      transform: translateY(-3px);
+    }
+  }
+  .portrait-btn:active {
+    transform: scale(0.97);
+  }
+}
+.in-flight {
+  opacity: 0;
+}
+.flights {
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+  overflow: clip;
+  z-index: 5;
+}
+.travel {
+  position: absolute;
+  pointer-events: none;
+  perspective: 800px;
+  filter: drop-shadow(1px 6px 5px #2112003d);
+}
+.travel > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+}
+.card-back {
+  border: 3px solid #fff4d5;
+  border-radius: 7px;
+  background: var(--deep) url('./back.svg') center / 100% 100% no-repeat;
+  box-shadow: 0 0 0 1px #5f471c;
 }
 .old-print {
   display: flex;
@@ -46,6 +131,7 @@
   align-items: center;
 }
 .portrait-btn {
+  border-radius: 8px;
   position: relative;
   display: block;
   width: 100%;
@@ -65,9 +151,14 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  background: var(--ivory);
-  border: 1px solid var(--hue);
-  box-shadow: 0 2px 2px #50210013;
+  padding: 3px;
+  background: linear-gradient(120deg, #fffdf4 15%, #f8edd2 80%, #fff9ec);
+  border: 1px solid color-mix(in srgb, var(--hue) 70%, #37200f);
+  box-shadow:
+    inset 0 0 0 1px #fffdf1,
+    0 1px 0 #d4bf94,
+    0 2px 0 #806238,
+    0 4px 5px #391b0729;
   overflow: hidden;
   border-radius: 7px;
   font-size: 13px;
@@ -79,7 +170,9 @@
   display: block;
   position: relative;
   overflow: hidden;
+  border-radius: 4px;
   isolation: isolate;
+  box-shadow: 0 0 0 1px var(--hue);
 }
 .portrait {
   display: block;
@@ -93,16 +186,18 @@
 }
 .denom {
   position: absolute;
-  bottom: 1px;
-  left: 1px;
+  bottom: 2px;
+  left: 2px;
   min-width: 24px !important;
   padding: 2px 4px;
   font: 700 19px/1.05 var(--serif);
   background: var(--hue);
   color: white;
-  border: 1px solid white;
+  border: 1px solid #fff9e8;
   border-radius: 50%;
-  box-shadow: 0 1px 4px #21110755;
+  box-shadow:
+    0 0 0 1px var(--hue),
+    0 1px 4px #21110755;
 }
 .badge {
   position: absolute;
@@ -245,41 +340,9 @@
   gap: 10px;
   padding: 6px 0 16px;
 }
-@media (min-width: 591px) {
-  .canopy {
-    mask-image: linear-gradient(90deg, transparent, black 7% 93%, transparent);
-  }
-}
-@media (max-height: 700px) {
-  .canopy {
-    height: 78px;
-    padding-top: 15px;
-  }
-  .canopy h1 {
-    font-size: min(6vw, 25px);
-  }
-  .named .status {
-    padding: 6px 0;
-  }
-}
 @media (max-height: 475px) {
-  .canopy {
-    height: 48px;
-    gap: 13px;
-    flex-direction: row;
-    padding-top: 10px;
-  }
-  .canopy h1 {
-    font-size: 18px;
-  }
-  .tally {
-    font-size: 14px;
-  }
-  .tally .eyebrow {
-    display: none;
-  }
   .named .dock {
-    max-height: 41dvh;
+    max-height: 44dvh;
   }
   .tool svg {
     display: none;
@@ -296,23 +359,12 @@
   --line: #c7b287;
   --wash: #fbebc5;
 }
-.canopy {
-  color: #ffe195;
-  padding-top: clamp(20px, 6vw, 30px);
-}
-.canopy h1 {
-  font-weight: 800;
-  letter-spacing: -0.025em;
-}
 .meter {
   height: 4px;
   background: #bd381e;
 }
 .meter i {
   background: #ffcd53;
-}
-.named .status .eyebrow {
-  letter-spacing: 0.11em;
 }
 .named .tool {
   color: #172547;
@@ -368,7 +420,7 @@
 .cast-rack > div {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 8px;
 }
 .cast-rack > div .portrait-btn {
   flex: 1;
@@ -379,12 +431,8 @@
   min-height: 43px;
   font-size: 14px;
 }
-.portrait-card {
-  border-radius: 4px;
-  box-shadow: 0 2px 0 var(--hue);
-}
-.portrait-card .caption {
-  border-top: 3px solid var(--hue);
+.tile .caption {
+  border-top: 2px solid var(--hue);
 }
 .tile .caption {
   gap: 4px;
@@ -447,8 +495,8 @@
   font-size: 14px;
 }
 .partner .denom {
-  left: 0;
-  bottom: 0;
+  left: 2px;
+  bottom: 2px;
 }
 .barred .picture {
   filter: saturate(0.16);
@@ -532,9 +580,6 @@
   }
 }
 @media (max-height: 475px) {
-  .canopy {
-    padding-top: 12px;
-  }
   .gap-title {
     position: static;
   }
@@ -573,5 +618,96 @@
   .arrived {
     outline: 3px solid #ae6413;
     outline-offset: 1px;
+  }
+}
+
+/* Keep paid pairs readable beside the active hand. */
+.compact .warnings {
+  padding: 4px 2px;
+}
+.compact .warnings b {
+  font-size: 15px;
+}
+.compact .bill-head {
+  margin: 6px auto;
+}
+.compact .bill-head h2 {
+  font-size: 21px;
+}
+.compact .bill-head .minor {
+  font-size: 13px;
+}
+.compact .tile .caption {
+  padding: 4px 0 1px;
+  gap: 2px;
+}
+.compact .tile .caption b {
+  font-size: 14px;
+}
+.compact .partner .power {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(100%);
+  overflow: hidden;
+}
+.compact .tile .picture {
+  aspect-ratio: 1.1;
+}
+.compact .partner,
+.compact .strip {
+  display: grid;
+  grid-template-columns: min(36%, 56px) 1fr;
+  padding: 2px;
+  align-items: center;
+}
+.compact .partner .picture,
+.compact .strip .picture {
+  width: 100%;
+  aspect-ratio: 1;
+  margin: 0;
+}
+.compact .partner .caption,
+.compact .strip .caption {
+  padding: 1px 2px;
+  gap: 2px;
+}
+.compact .denom {
+  min-width: 20px !important;
+  padding: 1px 2px;
+  font-size: 16px;
+}
+.compact .act {
+  grid-template-columns: minmax(0, 1fr) minmax(64px, 19%) minmax(0, 1fr);
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 5px;
+  border-radius: 5px;
+}
+.compact .cord {
+  gap: 1px;
+}
+.compact .cord b {
+  font-size: 19px;
+  border-width: 1px;
+  line-height: 1.1;
+}
+.compact .booking .portrait-btn {
+  max-width: 190px;
+}
+.compact .receipt .row {
+  margin-bottom: 5px;
+}
+.compact .partner .caption b,
+.compact .strip .caption b {
+  font-size: 13px;
+}
+.compact .cord .minor {
+  font-size: 12px;
+}
+@media (max-width: 365px) {
+  .compact .partner,
+  .compact .strip {
+    grid-template-columns: 34px 1fr;
   }
 }
