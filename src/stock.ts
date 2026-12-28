@@ -32,7 +32,7 @@ export function shuffle<T>(values: T[], r: () => number) {
 }
 // A case in the catalogue fixes a shuffled order and a new set of printed
 // abilities. Version the catalogue if this function or the templates change.
-export function generate(seed: number): Table {
+export function generate(seed: number, first = false): Table {
   const r = random(Math.imul(seed, 7919) + 34441)
   const source = deals[(seed - 1) % deals.length]!
   const hand = shuffle(source.deck, r)
@@ -44,5 +44,5 @@ export function generate(seed: number): Table {
     value: row[2],
     power: pool[id % pool.length]!,
   }))
-  return { live: true, deck, target: Infinity, audits: shuffle(source.audits, r) }
+  return { live: true, revised: !first, deck, target: Infinity, audits: shuffle(source.audits, r) }
 }

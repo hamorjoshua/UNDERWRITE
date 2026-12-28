@@ -1,6 +1,7 @@
+import { scene } from './view.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { quote, bonds, initial, legal, play, type Move } from './game.ts'
+import { quote, reserveQuote, bonds, initial, legal, play, type Move } from './game.ts'
 import { canUndo, tableFor, blank, guideFor, replay } from './session.ts'
 
 test('a Red audit permits Red wards but rejects a free Red replacement', () => {
@@ -127,4 +128,58 @@ test('the next audit quote cannot reuse a previous Reissue repair', () => {
   const paid = play(t, s, ['cover', 1, 2])
   assert.equal(paid.payout, 8)
   assert.equal(quote(t, paid, 1, 2), 4)
+})
+
+test('the reserve locks one threatened pledge, steps across suits and earns the actual repair payment', () => {
+  const t = { ...tableFor(blank()), live: true, revised: true }
+  t.deck[1]!.power = 'Reissue'
+  t.deck[3]!.color = 'Green'
+  t.deck[7]!.color = 'Gold'
+  const s = replay(t, [
+    ['buy', 4],
+    ['secure', 1, 0],
+    ['buy', 6],
+  ]).at(-1)!
+  const options = legal(t, s)
+  assert.ok(options.some((m) => m.join() === 'standby,1,4'))
+  assert.ok(!options.some((m) => ['pass', 'reserve', 'hold'].includes(m[0])))
+  assert.ok(!options.some((m) => m.join() === 'standby,1,3'))
+  const next = play(t, s, ['standby', 1, 4])
+  assert.equal(next.insurance[1], 4)
+  assert.deepEqual(next.reserve, [4])
+  const atPick = play(t, next, ['buy', 7])
+  const choices = legal(t, atPick)
+  assert.ok(choices.every((m) => m.slice(1).every((id) => ![0, 1, 4].includes(Number(id)))))
+  assert.ok(choices.some((m) => m[0] === 'hold'))
+  const paid = play(t, atPick, ['hold'])
+  assert.deepEqual(paid.statement, [{ ward: 1, backer: 4, payment: 8 }])
+  assert.equal(reserveQuote(t, s, 1, 4), paid.payout)
+  assert.deepEqual(paid.locked, [])
+  assert.equal(paid.payout, 8)
+  assert.equal(paid.premium, 0)
+  assert.deepEqual(paid.insurance, {})
+  assert.deepEqual(paid.reserve, [])
+  for (const id of [0, 1, 4]) assert.ok(paid.purse.includes(id))
+})
+test('no reserve for a safe pledge or a barred substitute and all repair gaps can be focused', () => {
+  const t = { ...tableFor(blank()), live: true, revised: true }
+  const s = initial(t)
+  s.stage = 'pledge'
+  s.picks = 3
+  s.bonds = { 1: 2 }
+  s.purse = [0, 3, 4]
+  assert.ok(!legal(t, s).some((m) => m[0] === 'standby'))
+  s.bonds = { 3: 0 }
+  s.purse = [1, 2, 4]
+  assert.ok(!legal(t, s).some((m) => m.join() === 'standby,3,1'))
+  s.stage = 'audit'
+  s.bonds = { 1: null, 3: null }
+  s.purse = [2, 4]
+  const choices = legal(t, s)
+  const first = scene(t, s, choices, '').dock!
+  assert.match(first, /Exposed #02/)
+  assert.match(first, /Default · lose ward/)
+  assert.match(first, /Cover with/)
+  assert.doesNotMatch(first, /data-piece/)
+  assert.match(scene(t, s, choices, 'c3').dock!, /Exposed #04/)
 })

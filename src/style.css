@@ -709,3 +709,85 @@ dialog::backdrop {
 .options.terms button {
   padding: 6px 8px;
 }
+
+.dock:has(.rescue) {
+  max-height: 60dvh;
+  padding: 7px 12px;
+}
+.rescue {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.at-risk {
+  display: grid;
+  grid-template-columns: minmax(88px, 26%) 1fr;
+  gap: 10px;
+  align-items: center;
+}
+.at-risk > div {
+  display: grid;
+  gap: 4px;
+}
+.at-risk .face {
+  border: 1px solid #92351d;
+}
+.at-risk .eyebrow {
+  color: #912f1c;
+  letter-spacing: 0.065em;
+}
+.at-risk .warn {
+  white-space: nowrap;
+  padding: 5px 3px;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.at-risk .warn .minor {
+  color: inherit;
+  font-weight: 500;
+  font-size: 12px;
+}
+.ward-tabs,
+.cover-list {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 2px 1px;
+  scroll-snap-type: x proximity;
+}
+.ward-tabs button,
+.cover-list button {
+  flex: none;
+  scroll-snap-align: start;
+  padding: 5px 9px;
+  font-size: 14px;
+}
+.ward-tabs button {
+  min-height: 40px;
+}
+.cover-list button {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.cover-list .minor {
+  font-size: 12px;
+  margin: 0;
+}
+.dock {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 360px) {
+  .dock:has(.rescue) {
+    padding: 6px 9px;
+  }
+  .at-risk {
+    gap: 7px;
+  }
+  .at-risk .warn {
+    font-size: 13px;
+  }
+  .at-risk .eyebrow {
+    letter-spacing: 0.015em;
+  }
+}

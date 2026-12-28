@@ -3,13 +3,15 @@ import { clauses, take, type Card, type Face, type Table, type Trait } from './c
 export type Move =
   | ['buy' | 'release' | 'default' | 'reserve' | 'settle', number]
   | ['redeem' | 'salvage' | 'secure' | 'cover', number, number]
-  | ['pass' | 'next']
+  | ['standby', ward: number, substitute: number]
+  | ['pass' | 'next' | 'hold']
 export type Deal = { deck: Face[]; target: number; audits: Trait[]; guide: Move[] }
 type Bonds = Record<number, number | null>
 export interface State {
   stage: 'market' | 'pledge' | 'repair' | 'audit' | 'statement'
   picks: number
   reserve: number[]
+  insurance: Record<number, number>
   emergency: number[]
   premium: number
   purse: number[]
@@ -32,6 +34,7 @@ export function initial(_t: Table): State {
     stage: 'market',
     picks: 0,
     reserve: [],
+    insurance: {},
     emergency: [],
     premium: 0,
     purse: [0, 1, 2, 3],
@@ -73,13 +76,14 @@ export function legal(t: Table, s: State): Move[] {
   const moves: Move[] = []
   const rows = bonds(s)
   const available = [...s.purse]
-  for (const { ward, backer } of rows) if (backer !== null && !s.locked.includes(ward)) available.push(backer)
+  for (const { ward, backer } of rows)
+    if (backer !== null && !s.locked.includes(ward) && s.insurance[ward] === undefined) available.push(backer)
   if (s.stage === 'pledge') {
     for (const ward of available)
       for (const backer of available)
         if (fits(cards[ward]!, cards[backer]!)) moves.push(['secure', ward, backer])
     if (!s.adjusted) {
-      for (const { ward } of rows) moves.push(['release', ward])
+      for (const { ward } of rows) if (s.insurance[ward] === undefined) moves.push(['release', ward])
       for (const payment of s.purse)
         for (const id of s.defaults) {
           const cost = cards[payment]!,
@@ -89,7 +93,22 @@ export function legal(t: Table, s: State): Move[] {
           if (clauses(cost).some((c) => c.retire)) moves.push(['salvage', id, payment])
         }
     }
-    if (t.live) {
+    if (t.revised) {
+      const audit = t.audits[s.auditsPaid]!
+      for (const { ward, backer } of rows) {
+        if (s.insurance[ward] !== undefined || backer === null) continue
+        moves.push(['settle', ward])
+        if (!bears(cards[backer]!, audit)) continue
+        for (const id of s.purse) {
+          const c = cards[id]!
+          if (c.value > cards[ward]!.value && !bears(c, audit)) moves.push(['standby', ward, id])
+        }
+      }
+      // If all free cards are incompatible and every open pledge has
+      // insurance, there is no contract to write. No fee or optional pass.
+      if (!moves.some((m) => m[0] === 'standby' || m[0] === 'secure' || m[0] === 'settle'))
+        moves.push(['hold'])
+    } else if (t.live) {
       // A free card may be committed as insurance until this period closes.
       // It is not available for regular contracts while in reserve.
       for (const id of s.purse) moves.push(['reserve', id])
@@ -130,12 +149,16 @@ export function quote(t: Table, s: State, ward: number, backer: number) {
   }
   return card.value + clauses(card).reduce((sum, c) => sum + (c.pays?.(context) ?? 0), 0)
 }
+export function reserveQuote(t: Table, s: State, ward: number, sub: number) {
+  return quote(t, { ...s, stage: 'audit', repairs: [ward] }, ward, sub)
+}
 function pay(t: Table, s: State) {
   s.statement = []
   // Unused reserves earn a fee only against a surviving book of pledges.
-  s.premium = bonds(s).length
-    ? s.reserve.filter((id) => !bears(t.deck[id]!, t.audits[s.auditsPaid]!)).length * 2
-    : 0
+  s.premium =
+    !t.revised && bonds(s).length
+      ? s.reserve.filter((id) => !bears(t.deck[id]!, t.audits[s.auditsPaid]!)).length * 2
+      : 0
   s.payout += s.premium
   s.purse.push(...s.reserve)
   s.reserve = []
@@ -153,6 +176,7 @@ function pay(t: Table, s: State) {
     delete s.bonds[id]
   }
   s.emergency = []
+  s.locked = []
   s.purse.push(...s.sidelined)
   s.sidelined = []
   s.auditsPaid++
@@ -174,13 +198,34 @@ function settle(t: Table, s: State) {
   for (const { ward, backer } of bonds(s))
     if (backer !== null && bears(t.deck[backer]!, risk)) {
       s.sidelined.push(backer)
-      s.bonds[ward] = null
+      const sub = s.insurance[ward]
+      if (sub === undefined) s.bonds[ward] = null
+      else {
+        s.bonds[ward] = take(s.reserve, sub)
+        delete s.insurance[ward]
+        s.locked.push(ward)
+        s.emergency.push(ward)
+        s.repairs.push(ward)
+      }
     }
-  if (!s.sidelined.length) pay(t, s)
+  if (!Object.values(s.bonds).includes(null)) pay(t, s)
 }
 // The UI and replay layer only supply moves from legal().
 export function play(t: Table, state: State, m: Move): State {
-  const s = structuredClone(state)
+  const s: State = {
+    ...state,
+    purse: [...state.purse],
+    market: [...state.market],
+    bonds: { ...state.bonds },
+    reserve: [...state.reserve],
+    insurance: { ...state.insurance },
+    emergency: [...state.emergency],
+    sidelined: [...state.sidelined],
+    locked: [...state.locked],
+    defaults: [...state.defaults],
+    retired: [...state.retired],
+    repairs: [...state.repairs],
+  }
   const [op, id, other] = m
   switch (op) {
     case 'buy':
@@ -229,9 +274,14 @@ export function play(t: Table, state: State, m: Move): State {
       s.payout += t.deck[id]!.value
       if (s.payout >= t.target) return s
       break
+    case 'standby':
+      s.insurance[id] = take(s.purse, other)
+      s.reserve.push(other)
+      break
     case 'reserve':
       s.reserve.push(take(s.purse, id))
       break
+    case 'hold':
     case 'pass':
       break
   }

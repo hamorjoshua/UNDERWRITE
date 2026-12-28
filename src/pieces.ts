@@ -53,11 +53,11 @@ export function wording(c: Card) {
     .flatMap((p) => (p ? ['<b>' + p + '</b> · ' + effects[p]] : []))
     .join('<br>')
 }
-export function face(c: Card, expanded = false) {
+export function face(c: Card, expanded = false, track = true) {
   return (
-    '<span data-piece="c' +
-    c.id +
-    '" class="face ' +
+    '<span ' +
+    (track ? 'data-piece="c' + c.id + '" ' : '') +
+    'class="face ' +
     c.color +
     (expanded ? ' large' : '') +
     '">' +
