@@ -21,6 +21,7 @@ test('the companies have a recognizable style and every thief has an individual 
     assert.ok(book.includes(c.name) && book.includes(print[c.power].text))
     const [sheet, x, y, h] = c.portrait as [number, number, number, number]
     assert.ok(existsSync('public/art/' + sheet + '.webp') && x >= 0 && x < 3 && y >= 0 && y < h)
+    assert.ok(existsSync('public/art/worker-' + sheet + '.webp'))
     const trick = roles[c.key]!.signature.text
     assert.ok(book.includes(trick) && book.includes(companies[c.color].name))
     assert.ok(wording({ ...c, id: 0, printKey: c.key }).includes(trick))

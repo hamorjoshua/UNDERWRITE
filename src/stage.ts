@@ -1,7 +1,7 @@
 import type { Table } from './cards.ts'
 import { bellChange, forecast, recruitment, talentMarks } from './forecast.ts'
 import { bears, quote, reserveQuote, type State, type Move } from './game.ts'
-import { image, face, detail, nameOf, wording } from './faces.ts'
+import { image, face, detail, nameOf, wording, type Role } from './faces.ts'
 import { icon, traitIcon } from './icons.ts'
 import { trait, person } from './print.ts'
 import { choose, commit, tag, hint, row, zone, type Scene } from './pieces.ts'
@@ -17,7 +17,7 @@ export const ending = (t: Table, s: State) =>
   `The crew took ${s.payout} of ${t.target} crowns. ${s.defaults.length} in jail, ${s.retired.length} gone for good.`
 export function rules() {
   return [
-    'Collect the target in crowns by the fourth bell. Each pick, recruit one thief from the fair. Tap a recruit to preview jobs with the current crew. Gold outlines mark partners and dashed outlines mark understudy bookings. Tap any portrait to read its talent.',
+    'Collect the target in crowns by the fourth bell. Each pick, recruit one thief from the fair. Tap a recruit to preview jobs with the current crew. Gold outlines mark partners and dashed outlines mark understudy bookings. Tap any portrait to read its talent. Choose View to flip the card and see both roles.',
     'Then make a pair, book an understudy or turn in a worker. A decoy usually needs a higher price and either the same coat or the same act as the worker. Tap a free thief or movable decoy to see pairs. Moving a decoy exposes their old partner.',
     'After every third pick the watch bans decoys matching its warning. Cover exposed workers or let them go to jail. New pairs lock during repairs. Once all are covered, each worker earns their price plus any bonus. Pairs stay together unless a talent says otherwise.',
     'Book a free, safe understudy for a threatened pair. Match the worker’s coat or act, or meet their price. All three lock until payment. The understudy works as decoy this bell only, then the original pair returns.',
@@ -58,6 +58,12 @@ export function explain(t: Table, s: State, m: Move): string {
       return 'Close the pick'
   }
 }
+export function roleOf(s: State, id: number): Role | undefined {
+  // A null bond is an exposed worker, still waiting for a new decoy.
+  if (s.bonds[id] !== undefined) return 'Worker'
+  if (Object.values(s.bonds).includes(id) || s.reserve.includes(id)) return 'Decoy'
+}
+
 export function scene(t: Table, s: State, moves: Move[], selection: string): Scene {
   const card = (id: number) => t.deck[id]!,
     n = (id: number) => nameOf(card(id))
@@ -96,7 +102,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
     const match = partners.has(id) ? ' match' : substitutes.has(id) ? ' match substitute' : ''
     return choose(
       selected === id ? '' : 'c' + id,
-      face(card(id), style + watch, marks(id)),
+      face(card(id), style + watch, { role: roleOf(s, id), marks: marks(id) }),
       'portrait-btn' + (selected === id ? ' focused' : '') + match
     )
   }
@@ -200,9 +206,9 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
           .map(
             ({ ward, backer, payment }) =>
               row(
-                face(card(backer), 'strip', [], false),
+                face(card(backer), 'strip', { role: 'Decoy', track: false }),
                 '<b role="img" aria-label="paid for">' + icon('Payment') + '</b>',
-                face(card(ward), 'strip', [], false),
+                face(card(ward), 'strip', { role: 'Worker', track: false }),
                 '<strong>+' + payment + '</strong>'
               ) +
               (s.bonds[ward] !== undefined && s.bonds[ward] !== backer
@@ -251,7 +257,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
       const other = worker === selected ? decoy : worker
       const note = (threat(decoy) ? n(decoy) + ' banned · ' : '') + breakdown(worker, amount)
       const total = bellChange(t, preview.after, m, billNow)
-      return `<li>${image(person(card(other)))}<div><b>${role} ${n(other)}</b>
+      return `<li>${image(person(card(other)), other === worker ? 'Worker' : 'Decoy')}<div><b>${role} ${n(other)}</b>
         ${hint(note + (booking ? '' : alerts([worker, decoy])))}</div><span>${total}</span></li>`
     })
     return (
@@ -326,6 +332,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
     }
   }
   let dock = ''
+  const selectedCard = selected >= 0 && card(selected) ? detail(card(selected), roleOf(s, selected), true) : ''
   const story =
     selected >= 0 && card(selected) ? '<p class="story">' + person(card(selected)).story + '</p>' : ''
   if (focus !== undefined) {
@@ -340,13 +347,13 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
       .map((m) => choice(m, focus))
       .join('')
     const inspecting =
-      selected >= 0 ? row(detail(card(selected)), close) + wording(card(selected), marks(selected)) : ''
-    dock = `<div class="gap-title">${detail(card(focus))}${tag(loss(focus))}</div>${tabs}${inspecting}${matchHint}<div class="intervene">${options}</div>`
+      selected >= 0 ? row(selectedCard, close) + wording(card(selected), marks(selected)) : ''
+    dock = `<div class="gap-title">${detail(card(focus), 'Worker')}${tag(loss(focus))}</div>${tabs}${inspecting}${matchHint}<div class="intervene">${options}</div>`
   } else if (offer) {
     const recruit = commit(moves, offer, 'Recruit<span class="live"> ' + n(selected) + '</span>')
     dock =
       '<div class="recruit-choice">' +
-      detail(card(selected)) +
+      selectedCard +
       recruit +
       close +
       '</div>' +
@@ -379,7 +386,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
           ? loss(selected)
           : ''
     dock =
-      row(detail(card(selected)), close) +
+      row(selectedCard, close) +
       wording(card(selected), marks(selected)) +
       gain +
       (state ? hint(state) : '') +
@@ -414,9 +421,10 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
 
 export function history(t: Table, s: State, m: Move) {
   const id = m[1]
+  const role = m[0] === 'secure' ? 'Worker' : id !== undefined ? roleOf(s, id) : undefined
   return (
     '<div class="history-entry">' +
-    (id === undefined ? '' : image(person(t.deck[id]!))) +
+    (id === undefined ? '' : image(person(t.deck[id]!), role)) +
     '<span>' +
     explain(t, s, m) +
     '</span></div>'

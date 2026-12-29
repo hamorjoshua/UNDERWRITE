@@ -1,5 +1,5 @@
 import type { Table } from './cards.ts'
-import { nameOf, image } from './faces.ts'
+import { face, nameOf, image } from './faces.ts'
 import { type State, type Move } from './game.ts'
 import { icon, traitIcon } from './icons.ts'
 import { person, trait } from './print.ts'
@@ -12,16 +12,15 @@ export const premise =
 export const opening = 'The saints are missing. Four bells until the gates close.'
 
 export function finale(t: Table, s: State, won: boolean) {
+  const paid = s.stage === 'statement' && s.statement.length > 0
   return {
     headline: won ? 'A clean getaway' : 'The gates swing shut',
     story: won
       ? 'The watch is still counting halos. Your crew slips out with the crowd.'
       : `The last lantern goes dark. Your crew leaves the fair ${t.target - s.payout} ${t.target - s.payout === 1 ? 'crown' : 'crowns'} short.`,
     detail: s.defaults.length + ' in jail · ' + s.retired.length + ' gone for good',
-    faces: (s.stage === 'statement' && s.statement.length
-      ? s.statement.map((line) => line.ward)
-      : [...s.defaults, ...s.retired]
-    ).slice(-3),
+    faces: (paid ? s.statement.map((line) => line.ward) : [...s.defaults, ...s.retired]).slice(-3),
+    paid,
   }
 }
 
@@ -33,14 +32,23 @@ export function recap(_t: Table, before: State, s: State, _m: Move) {
   return ''
 }
 
-export function sequence(t: Table, before: State, s: State, _m: Move): Sequence | null {
+// At a bell the board already shows the *next* jobs. A newly hired
+// understudy may have returned to the back room before this frame.
+function newFaces(t: Table, before: State, m: Move) {
+  if (m[0] !== 'secure' && m[0] !== 'cover' && m[0] !== 'bridge' && m[0] !== 'standby') return ''
+  const [, worker, decoy] = m
+  const work = m[0] === 'secure' ? face(t.deck[worker]!, 'sample', { role: 'Worker' }) : ''
+  const cover = before.purse.includes(decoy) ? face(t.deck[decoy]!, 'sample', { role: 'Decoy' }) : ''
+  return work + cover
+}
+
+export function sequence(t: Table, before: State, s: State, m: Move): Sequence | null {
   const paid = s.auditsPaid > before.auditsPaid
   const arriving = before.stage !== 'audit' && (s.stage === 'audit' || paid)
   if (!paid && !arriving) return null
   const bell = before.auditsPaid + 1,
     watch = t.audits[bell - 1]!
   const n = (id: number) => nameOf(t.deck[id]!)
-  const face = (id: number) => image(person(t.deck[id]!))
   const cues: Sequence['cues'] = []
   const total = s.statement.reduce((sum, row) => sum + row.payment, 0)
   // A last-pick bounty is already in the purse before the bell starts.
@@ -65,7 +73,7 @@ export function sequence(t: Table, before: State, s: State, _m: Move): Sequence 
       const bonus = payment - t.deck[ward]!.value
       const role = subs.some((sub) => sub.ward === ward) ? 'Understudy' : 'Decoy'
       html += `<div class="payment" data-beat="${cues.length}">
-        <div class="duet">${face(backer)}${face(ward)}</div>
+        <div class="duet">${image(person(t.deck[backer]!), 'Decoy')}${image(person(t.deck[ward]!), 'Worker')}</div>
         <div><strong>${n(ward)}</strong><small>${role} · ${n(backer)}</small></div>
         <b>+${payment}${bonus ? '<small>+' + bonus + ' bonus</small>' : ''}</b></div>`
       running += payment
@@ -80,5 +88,5 @@ export function sequence(t: Table, before: State, s: State, _m: Move): Sequence 
     html += `<div class="reveal-total" data-beat="${cues.length}">Needs cover <strong>${gaps.join(', ')}</strong></div>`
   }
   cues.push({ at: time })
-  return { html, start, cues, heading: 'Bell ' + bell + ' of 4' }
+  return { html, pair: newFaces(t, before, m), start, cues, heading: 'Bell ' + bell + ' of 4' }
 }
