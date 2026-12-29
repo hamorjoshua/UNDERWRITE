@@ -105,7 +105,7 @@
 }
 .cameos .portrait,
 .duet .portrait {
-  border-radius: 50%;
+  border-radius: 6px;
   border: 2px solid #fff1bc;
   box-shadow:
     0 0 0 1px #946623,
@@ -126,7 +126,7 @@
   margin-top: -12px;
 }
 .invitation .portrait + .portrait {
-  margin: 12px 0 0 -20px;
+  margin: 12px 0 0 -10px;
 }
 .named .tool {
   font-size: 13px;
