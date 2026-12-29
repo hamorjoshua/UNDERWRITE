@@ -2,7 +2,7 @@ import type { Card, Color, Table } from './cards.ts'
 import { cast, firstCast, person, print, printing, trait } from './print.ts'
 import { companies, signature } from './companies.ts'
 import { badgeIcon, icon, traitIcon } from './icons.ts'
-import { tag, hint } from './pieces.ts'
+import { btn, tag, hint } from './pieces.ts'
 
 type Member = (typeof cast)[number]
 export const nameOf = (c: Card) => person(c).name
@@ -37,10 +37,15 @@ export function wording(c: Card, marks?: TalentMark[]) {
     .join('')
 }
 
-export function image(m: Member) {
+export type Role = 'Decoy' | 'Worker'
+
+// The public act is also the face shown at the fair. Both sheets use the
+// same coordinates, including for thieves from the first print.
+export function image(m: Member, role?: Role) {
   const [sheet, x, y, n] = m.portrait as [number, number, number, number]
   return (
     '<span aria-hidden="true" class="portrait" style="background-image:url(./art/' +
+    (role === 'Worker' ? 'worker-' : '') +
     sheet +
     '.webp);background-size:300% ' +
     n * 100 +
@@ -64,7 +69,11 @@ function insignia(marks: TalentMark[]) {
   })
   return '<span class="insignia">' + symbols.join('') + '</span>'
 }
-export function face(c: Card, style = 'tile', marks: TalentMark[] = [], track = true) {
+export function face(
+  c: Card,
+  style: string,
+  { role, marks = [], track = true }: { role?: Role; marks?: TalentMark[]; track?: boolean } = {}
+) {
   const m = person(c)
   return (
     '<span class="portrait-card ' +
@@ -73,16 +82,19 @@ export function face(c: Card, style = 'tile', marks: TalentMark[] = [], track = 
     c.color +
     '" ' +
     (track ? 'data-piece="c' + c.id + '"' : '') +
+    (role ? ' data-role="' + role + '"' : '') +
     '>' +
     '<span class="picture">' +
-    image(m) +
+    image(m, role) +
     '<b class="denom">' +
     c.value +
     '</b>' +
     (marks.length ? insignia(marks) : '') +
     (c.extra?.length ? `<span class="badge" role="img" aria-label="Run reward">${icon('Reward')}</span>` : '') +
     '</span>' +
-    '<span class="caption"><b>' +
+    '<span class="caption">' +
+    (role ? '<span class="job">' + role + '</span>' : '') +
+    '<b>' +
     m.name +
     '</b><span class="marks">' +
     traits(c) +
@@ -92,9 +104,33 @@ export function face(c: Card, style = 'tile', marks: TalentMark[] = [], track = 
     '</span></span></span>'
   )
 }
-export const detail = (c: Card) =>
+// Inspection flips only the example in the drawer's viewer or biography.
+// The table always reflects the job assigned by the game.
+export function sample(c: Card, role: Role = 'Decoy') {
+  const sides = (['Decoy', 'Worker'] as const)
+    .map((side) => face(c, 'sample', { role: side, track: false }))
+    .join('')
+  return btn(
+    '<span class="sides" aria-hidden="true">' + sides + '</span>' +
+      '<span class="flip-label">Flip to <span class="to-worker">Worker</span><span class="to-decoy">Decoy</span></span>',
+    'flip',
+    '',
+    'flip-card',
+    false,
+    role === 'Worker'
+  )
+}
+
+export const detail = (c: Card, role?: Role, inspect = false) =>
   '<div class="identity">' +
-  image(person(c)) +
+  (inspect
+    ? btn(
+        image(person(c), role) + '<span>View<span class="live"> ' + nameOf(c) + ' card</span></span>',
+        'view-card',
+        c.id,
+        'view-card'
+      )
+    : image(person(c), role)) +
   '<div><strong>' +
   nameOf(c) +
   '</strong> · ' +
@@ -118,6 +154,7 @@ function biography(m: Member) {
     icon('Collapse') +
     '</summary><div class="bio">' +
     tag(m.key + ' · ' + m.subject) +
+    sample(c) +
     wording(c) +
     '<p><i>' +
     m.story +

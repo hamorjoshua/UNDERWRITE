@@ -2,8 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { initial, legal, play, type Move } from './game.ts'
 import { icon, traitIcon } from './icons.ts'
-import { firstOrders, orders, printed } from './print.ts'
-import { explain, scene } from './stage.ts'
+import { firstOrders, orders, person, printed } from './print.ts'
+import { explain, roleOf, scene } from './stage.ts'
+import { image, sample } from './faces.ts'
 import { bellChange, forecast, recruitment, talentMarks } from './forecast.ts'
 
 // Fixed snapshots from the first print. The full-guide checks below exercise the current print.
@@ -158,4 +159,48 @@ test('the receipt names the actual understudy before showing the next watch', ()
   assert.match(body, /Penny Posy stood in for Sable/)
   assert.ok(body.indexOf('This bell · 8 crowns') < body.indexOf('Coming up · Bell 2'))
   assert.match(body, /Coming up · Bell 2.*?[\s\S]*Green decoys/)
+})
+
+test('a decoy taking a job flips to worker and leaves the previous worker exposed on that side', () => {
+  const { t, s, view } = position(0, 3)
+  const move: Move = ['secure', 4, 0]
+  assert.ok(legal(t, s).some((m) => m.join() === move.join()))
+  const after = play(t, s, move)
+  const next = scene(t, after, legal(t, after), 'c4')
+  const orso = person(t.deck[4]!)
+  assert.equal(roleOf(s, 4), 'Decoy')
+  assert.ok(view('c4').dock?.includes(image(orso, 'Decoy')))
+  assert.equal(roleOf(after, 4), 'Worker')
+  assert.match(next.body, /data-piece="c4" data-role="Worker"/)
+  assert.ok(next.dock?.includes(image(orso, 'Worker')))
+  assert.equal(after.bonds[1], null)
+  assert.match(next.body, /data-piece="c1" data-role="Worker"/)
+  assert.match(next.body, /data-piece="c0" data-role="Decoy"/)
+  assert.equal(roleOf(s, 0), undefined)
+  assert.match(view().body, /data-piece="c4" data-role="Decoy"/)
+})
+
+test('the viewer shows two distinct prints without adding interactive board pieces', () => {
+  const { t } = position(0, 0)
+  const c = t.deck[4]!
+  const worker = sample(c, 'Worker')
+  assert.match(worker, /aria-pressed="true"/)
+  assert.match(sample(c), /aria-pressed="false"/)
+  assert.doesNotMatch(worker, /data-piece|data-action="move"/)
+  assert.match(worker, /data-role="Decoy".*art\/0\.webp/)
+  assert.match(worker, /data-role="Worker".*art\/worker-0\.webp/)
+})
+
+test('an understudy shows the public act, pays on that side and goes back to being free', () => {
+  const { t, s } = position(0, 3)
+  const booked = play(t, s, ['standby', 1, 2])
+  assert.equal(roleOf(booked, 2), 'Decoy')
+  assert.equal(roleOf(booked, 1), 'Worker')
+  const paid = position(0, 6)
+  const receipt = paid.view().body.split('class="receipt">')[1]!.split('This bell')[0]!
+  assert.ok(receipt.includes(image(person(t.deck[2]!), 'Decoy')))
+  assert.ok(receipt.includes(image(person(t.deck[1]!), 'Worker')))
+  assert.doesNotMatch(receipt, /data-piece/)
+  assert.equal(roleOf(paid.s, 2), undefined)
+  assert.equal(roleOf(paid.s, 4), 'Decoy')
 })

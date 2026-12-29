@@ -6,6 +6,8 @@ Recruit thieves at a crowded fair and collect the target in crowns by the fourth
 
 **Make a pair.** Tap a free thief or a movable decoy. The decoy on the left usually needs a higher price and a shared coat or act with the worker on the right. Each covered worker earns crowns at the bell. Moving a decoy exposes the old worker.
 
+**Flip a card.** A decoy performs for the crowd. The worker flips over to reveal how they steal the crowns. Tap a portrait, then **View** to inspect the card. Tap the large card to flip between roles without changing your move. You can also flip cards under **Deals → Meet the cast**.
+
 **Book an understudy** to stand in for a threatened decoy at the next bell. The original pair returns after payment. **Turn in a worker** to take their price now and lose them forever. An arrest pays nothing and leaves the worker in jail until rescued.
 
 ## Play
@@ -54,7 +56,7 @@ Anything merged into `main` is tested, built and published at <https://hamorjosh
 - `src/companies.ts` defines the current prices, shared talents and personal tricks. `src/fair.json` stores the new crews, targets and winning moves. `src/cast.json` supplies the shared names, artwork and stories as well as the first print. Its original deals remain in `src/orders.json`.
 - `src/print.ts` assigns each print a local position. `src/session.ts` manages the bag, ranks, rewards and restore checks. `src/cards.ts` selects the correct rules for each print. `src/game.ts` counts the worker and the actual decoy when quoting a payment.
 - `src/tips.ts` chooses examples from visible cards and legal moves. `src/tour.ts` places the tips and tracks which ones have appeared.
-- `src/main.ts` handles the shell. `src/stage.ts`, `src/faces.ts` and `src/world.css` draw the board using images in `public/art/`. `src/motion.ts` follows a face when it changes places.
+- `src/main.ts` handles the shell. `src/stage.ts`, `src/faces.ts` and `src/world.css` draw the board using images in `public/art/`. Each `worker-N.webp` has the same grid and cast order as the public acts in `N.webp`. `src/motion.ts` follows a face when it changes places.
 - `src/stock.ts`, `src/view.ts`, past catalogues and guide policies remain for earlier saves, practice and comparisons. Never regenerate an existing set in place.
 - `src/fonts` holds the digits 0–9 from Gelasio, with even heights and Georgia’s line metrics. They stand ahead of Georgia in `--serif`, whose own digits hang below the line. Gelasio is under the SIL Open Font License in the same folder.
 - The [shared frame](src/frame/README.md) handles installation, updates, safe areas and offline assets. The game keeps its own saves under `underwrite:v1:` on the shared origin.

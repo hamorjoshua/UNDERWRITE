@@ -4,12 +4,19 @@ import { tag } from './pieces.ts'
 // finished and saved the move. Only this presentation owns temporary totals.
 export type Sequence = {
   html: string
+  pair: string
   heading: string
   start: number
   cues: { at: number; score?: number }[]
 }
 
-export function playSequence(app: HTMLElement, scene: Sequence, target: number, done: () => void) {
+export function playSequence(
+  app: HTMLElement,
+  scene: Sequence,
+  target: number,
+  done: () => void,
+  delay = 0
+) {
   const main = app.querySelector('main')!
   const board = app.querySelectorAll<HTMLElement>(':scope > header, :scope > main, :scope > footer')
   const meter = app.querySelector<HTMLElement>('.meter i')!
@@ -24,7 +31,6 @@ export function playSequence(app: HTMLElement, scene: Sequence, target: number, 
     <button type="button" class="link-btn skip-sequence">${action} anywhere to continue</button>`
   for (const region of board) region.inert = true
   app.classList.add('performing')
-  app.append(layer)
   turn.innerHTML = tag(scene.heading)
   function showScore(points: number) {
     total.textContent = String(points)
@@ -40,7 +46,12 @@ export function playSequence(app: HTMLElement, scene: Sequence, target: number, 
   }
   document.addEventListener('click', dismiss, true)
   const prompt = layer.querySelector('button')!
-  prompt.focus({ preventScroll: true })
+  // The last pair can finish turning before the watch appears. Dismissal
+  // and the temporary score are already active throughout that turn.
+  function reveal() {
+    app.append(layer)
+    prompt.focus({ preventScroll: true })
+  }
   const timers = scene.cues.map(({ at, score }, i) =>
     window.setTimeout(() => {
       for (const el of layer.querySelectorAll<HTMLElement>(`[data-beat="${i}"]`)) {
@@ -53,8 +64,10 @@ export function playSequence(app: HTMLElement, scene: Sequence, target: number, 
           duration: 300,
         })
       }
-    }, at)
+    }, delay + at)
   )
+  if (delay) timers.push(window.setTimeout(reveal, delay))
+  else reveal()
   return () => {
     document.removeEventListener('click', dismiss, true)
     timers.forEach(clearTimeout)

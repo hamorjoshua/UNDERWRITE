@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { initial, play } from './game.ts'
-import { orders, person, printed } from './print.ts'
+import { firstOrders, orders, person, printed } from './print.ts'
+import { image } from './faces.ts'
 import { recap, sequence } from './story.ts'
 
 test('Bell reveals match actual repairs, payments and turn-in bounties across all deals', () => {
@@ -25,6 +26,8 @@ test('Bell reveals match actual repairs, payments and turn-in bounties across al
         const totals = state.statement.map(({ ward, backer, payment }) => {
           assert.ok(turn.html.includes(person(t.deck[ward]!).name))
           assert.ok(turn.html.includes(person(t.deck[backer]!).name))
+          const pair = image(person(t.deck[backer]!), 'Decoy') + image(person(t.deck[ward]!), 'Worker')
+          assert.ok(turn.html.includes(pair))
           total += payment
           return total
         })
@@ -52,4 +55,18 @@ test('Bell reveals match actual repairs, payments and turn-in bounties across al
       }
     }
   }
+})
+
+test('a last-pick understudy turns to decoy even when payment immediately restores the pair', () => {
+  const t = printed(0, 7, 'bell-1')
+  const guide = firstOrders[0]!.guide
+  const before = guide.slice(0, 5).reduce((s, m) => play(t, s, m), initial(t))
+  const move = guide[5]!
+  assert.deepEqual(move, ['standby', 1, 2])
+  const paid = play(t, before, move)
+  assert.ok(paid.purse.includes(2))
+  assert.equal(paid.bonds[1], 4)
+  const turn = sequence(t, before, paid, move)!
+  assert.match(turn.pair, /data-piece="c2" data-role="Decoy"/)
+  assert.doesNotMatch(turn.pair, /data-role="Worker"/)
 })

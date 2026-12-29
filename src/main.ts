@@ -4,7 +4,7 @@ import { inscription, powers, presets, type Power } from './cards.ts'
 import { deals } from './deals.ts'
 import { billFor, cast, orders, person, printing, setID, setName, title } from './print.ts'
 import { icon } from './icons.ts'
-import { directory, image, legend } from './faces.ts'
+import { directory, image, legend, sample, type Role } from './faces.ts'
 import * as stage from './stage.ts'
 import * as archive from './view.ts'
 import './world.css'
@@ -33,7 +33,7 @@ import {
   type Save,
 } from './session.ts'
 import { btn, tag, hint, two } from './pieces.ts'
-import { capture, animate, settle } from './motion.ts'
+import { capture, animate, settle, turnDuration } from './motion.ts'
 const presentation = (t: ReturnType<typeof tableFor>) => (t.set ? stage : archive)
 start()
 const app = document.querySelector<HTMLElement>('#app')!
@@ -118,6 +118,7 @@ function clearSequence() {
 }
 function finishSequence() {
   clearSequence()
+  settle()
   app.classList.add('arriving')
   explainBoard()
 }
@@ -126,8 +127,8 @@ function rosterOf(mode: Mode) {
     ? billFor(mode.set, mode.order[indexOf(mode)]!)
     : undefined
 }
-function illustrations(ids: number[]) {
-  return '<div class="cameos">' + ids.map((id) => image(person(table.deck[id]!))).join('') + '</div>'
+function illustrations(ids: number[], role?: Role) {
+  return '<div class="cameos">' + ids.map((id) => image(person(table.deck[id]!), role)).join('') + '</div>'
 }
 function headliners(roster: ReturnType<typeof billFor>) {
   const ids = 'leads' in roster
@@ -286,7 +287,7 @@ function endPanel() {
       <div class="emblem">${story.seal}</div>
       ${tag((run && (final || !won) ? (won ? 'Run complete' : 'Run over') : won ? 'Victory' : 'Deal lost') + ' · ' + modeLabel(m))}
       <h2>${finalScene.headline}</h2>
-      ${illustrations(finalScene.faces)}
+      ${illustrations(finalScene.faces, finalScene.paid ? 'Worker' : undefined)}
       <div class="ending-score">${score(table, current())} / ${table.target} ${stage.units.toLowerCase()}</div>
       <p>${finalScene.story}</p>
       ${tag(finalScene.detail)}
@@ -436,11 +437,18 @@ function drawBoard(reason: 'deal' | 'new' | 'play' | 'select' | 'guide', committ
     live.textContent = last + ' · ' + points + ' of ' + t.target
   }
   if (performance) {
-    stopSequence = playSequence(app, performance, t.target, finishSequence)
+    const delay = performance.pair ? turnDuration : 0
+    stopSequence = playSequence(app, performance, t.target, finishSequence, delay)
+    if (performance.pair) animate(main, before, { bellPair: performance.pair })
     return
   }
   if (reveal && ended) app.classList.add('arriving')
-  else if (animateMoves && (before.size || reason === 'deal')) animate(main, before)
+  else if (animateMoves && (before.size || reason === 'deal')) {
+    // Give the player a clear view of the flip before a tip can scroll
+    // the table or put its explanation on top of the cards.
+    const turning = animate(main, before, { afterTurn: () => !tour.open && explainBoard() })
+    if (turning) return
+  }
   if (reason !== 'select' || selection) explainBoard()
 }
 function show(heading: string, body: string, preserve = false) {
@@ -642,6 +650,15 @@ function select(button: HTMLButtonElement) {
       break
     case 'undo':
       undo()
+      break
+    case 'view-card': {
+      const c = table.deck[n]!
+      show(person(c).name, sample(c, stage.roleOf(current(), n)))
+      break
+    }
+    case 'flip':
+      button.classList.toggle('turning', motion)
+      button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'))
       break
     case 'cast':
       show(setName, directory(table.set))
