@@ -210,12 +210,14 @@
 }
 .picture {
   display: block;
+  flex-shrink: 0;
   position: relative;
   overflow: hidden;
   border-radius: 4px;
   isolation: isolate;
   box-shadow: 0 0 0 1px #83653575;
 }
+/* Each cell in the printed sheets is square. Let the painting size its frame. */
 .portrait {
   display: block;
   aspect-ratio: 1;
@@ -224,7 +226,6 @@
 }
 .picture .portrait {
   width: 100%;
-  transform: scale(1.035);
 }
 .denom {
   position: absolute;
@@ -523,9 +524,6 @@
 .tile {
   height: 100%;
 }
-.tile .picture {
-  aspect-ratio: 1;
-}
 .tile .caption b,
 .tile .power {
   display: grid;
@@ -623,10 +621,6 @@
   gap: 3px;
   padding: 3px;
   height: 100%;
-}
-.partner .picture,
-.strip .picture {
-  aspect-ratio: 1;
 }
 .partner .caption,
 .strip .caption {
@@ -891,7 +885,7 @@
 .quotes .portrait {
   flex: none;
   width: 30px;
-  border-radius: 50%;
+  border-radius: 4px;
   box-shadow: 0 0 0 2px #c79639;
 }
 .quotes li > div {
