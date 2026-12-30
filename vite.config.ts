@@ -4,9 +4,9 @@ import { frame } from './src/frame/plugin.ts'
 export default defineConfig({
   plugins: [
     frame({
-      name: 'The Fourth Bell',
-      shortName: 'Fourth Bell',
-      description: 'Pair thieves and decoys to work the fair before the last bell.',
+      name: 'Ahead of the Wire',
+      shortName: 'Ahead of the Wire',
+      description: 'Recruit grifters on a night train. Set up plays and make the nut by the fourth town.',
       bar: '#162849',
       paper: '#fff6e1',
     }),

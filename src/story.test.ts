@@ -36,7 +36,7 @@ test('Bell reveals match actual repairs, payments and turn-in bounties across al
           totals
         )
         assert.equal(total, state.payout)
-        assert.ok(recap(t, before, state, move).includes('Bell ' + state.auditsPaid))
+        assert.ok(recap(t, before, state, move).includes('Town ' + state.auditsPaid))
       } else {
         assert.match(turn.html, /Needs cover/)
         for (const [id, backer] of Object.entries(state.bonds)) {

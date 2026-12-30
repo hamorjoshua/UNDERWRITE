@@ -1,27 +1,28 @@
 import type { Table } from './cards.ts'
+import { companies } from './companies.ts'
 import { bellChange, forecast, recruitment, talentMarks } from './forecast.ts'
 import { bears, quote, reserveQuote, type State, type Move } from './game.ts'
 import { image, face, detail, nameOf, wording, type Role } from './faces.ts'
 import { icon, traitIcon } from './icons.ts'
-import { trait, person } from './print.ts'
+import { trait, person, restriction, description } from './print.ts'
 import { choose, commit, tag, hint, row, zone, type Scene } from './pieces.ts'
 
-export const units = 'Crowns'
-const crowns = (amount: number) => amount + (amount === 1 ? ' crown' : ' crowns')
+export const units = 'The nut'
+const dollars = (amount: number) => '$' + amount
 export const turn = (s: State) =>
-  `Pick ${s.picks + Number(s.stage === 'market')}/12 · Bell ${Math.min(4, s.auditsPaid + Number(s.stage !== 'statement'))}/4`
-export const rewardLabel = (t: Table, id: number) => `Position ${id + 1} · ${nameOf(t.deck[id]!)}`
+  `Pick ${s.picks + Number(s.stage === 'market')}/12 · Town ${Math.min(4, s.auditsPaid + Number(s.stage !== 'statement'))}/4`
+export const rewardLabel = (t: Table, id: number) => `Gaff · Berth ${id + 1} · ${nameOf(t.deck[id]!)}`
 export const opening = (t: Table) =>
-  `${trait(t.audits[0]!)} decoys are banned at the first bell. ${nameOf(t.deck[0]!)} is free in the back room.`
+  `Wired ahead · ${trait(t.audits[0]!)}. ${restriction(t.audits[0]!)} ${nameOf(t.deck[0]!)} is free in the compartment.`
 export const ending = (t: Table, s: State) =>
-  `The crew took ${s.payout} of ${t.target} crowns. ${s.defaults.length} in jail, ${s.retired.length} gone for good.`
+  `The outfit took $${s.payout} of $${t.target}. ${s.defaults.length} pinched, ${s.retired.length} gone for good.`
 export function rules() {
   return [
-    'Collect the target in crowns by the fourth bell. Each pick, recruit one thief from the fair. Tap a recruit to preview jobs with the current crew. Gold outlines mark partners and dashed outlines mark understudy bookings. Tap any portrait to read its talent. Choose View to flip the card and see both roles.',
-    'Then make a pair, book an understudy or turn in a worker. A decoy usually needs a higher price and either the same coat or the same act as the worker. Tap a free thief or movable decoy to see pairs. Moving a decoy exposes their old partner.',
-    'After every third pick the watch bans decoys matching its warning. Cover exposed workers or let them go to jail. New pairs lock during repairs. Once all are covered, each worker earns their price plus any bonus. Pairs stay together unless a talent says otherwise.',
-    'Book a free, safe understudy for a threatened pair. Match the worker’s coat or act, or meet their price. All three lock until payment. The understudy works as decoy this bell only, then the original pair returns.',
-    'Turn in an unbooked worker to collect their price now and lose them forever. Before your main action you may make one adjustment. Send a worker to jail for nothing to free their decoy, or trade a free thief worth at least a prisoner’s price to get them back. Some talents give other ways out.',
+    'The nut is what you owe your backer. Make it by the fourth town. Each pick, recruit one grifter from the club car. Tap a portrait to preview plays and read talents. Gold outlines mark partners, dashed ones mark ringers. Choose View to flip a card.',
+    'Then set up a play, book a ringer or have a hook skip town. A stall draws attention while a hook takes the money. The stall usually needs more nerve than the hook and must share their racket or pose. Tap a free grifter or movable stall to see plays. Moving a stall exposes the old hook.',
+    'Every third pick you reach a town. The next two wires are posted on the train. Anyone who fits the current wire can still work as a hook but cannot stall there. Cover exposed hooks or let them be pinched. New plays lock during repairs. Each covered hook takes their nerve in dollars plus any bonus. The stall earns nothing. Plays stay together unless a talent says otherwise.',
+    'Book a free ringer who’s clear of the wire for a threatened play. Match the hook’s racket or pose, or have at least as much nerve. All three lock until payment. The ringer stalls for one town, then the original play resumes.',
+    'A hook without a ringer can skip town. Collect their nerve in dollars now and lose them for good. Before your main move you may use one fix. Cut a hook loose for $0 to free their stall, or have a free grifter take the fall for someone pinched. They need at least as much nerve as the person they free. Some talents give other ways out.',
   ]
 }
 export function explain(t: Table, s: State, m: Move): string {
@@ -30,29 +31,29 @@ export function explain(t: Table, s: State, m: Move): string {
     case 'buy':
       return 'Recruit ' + n(m[1])
     case 'standby':
-      return `Book ${n(m[2])} for ${n(m[1])} · ${reserveQuote(t, s, m[1], m[2])} at the bell`
+      return `Book ${n(m[2])} for ${n(m[1])} · $${reserveQuote(t, s, m[1], m[2])} in town`
     case 'secure':
-      return `${n(m[2])} paired with ${n(m[1])}`
+      return `${n(m[2])} stalls for ${n(m[1])}`
     case 'cover':
       return `${n(m[2])} now covers ${n(m[1])}`
     case 'bridge':
-      return `${n(m[2])} covers ${n(m[1])} for one bell`
+      return `${n(m[2])} covers ${n(m[1])} for one town`
     case 'default':
-      return `${n(m[1])} goes to jail · no more income until freed`
+      return `${n(m[1])} is pinched · no more takes until freed`
     case 'release':
-      return `Send ${n(m[1])} to jail for 0 · free ${n(s.bonds[m[1]]!)}`
+      return `Cut ${n(m[1])} loose for $0 · ${n(s.bonds[m[1]]!)} is free`
     case 'settle':
-      return `Turn in ${n(m[1])} forever for ${crowns(t.deck[m[1]]!.value)}`
+      return `${n(m[1])} skips town for good with ${dollars(t.deck[m[1]]!.value)}`
     case 'reissue':
-      return n(m[1]) + ' slips the lock'
+      return n(m[1]) + ' slips the cuffs'
     case 'redeem':
-      return `Free ${n(m[1])} · jail ${n(m[2])}`
+      return `${n(m[2])} takes the fall for ${n(m[1])}`
     case 'salvage':
-      return `Free ${n(m[1])} · retire ${n(m[2])} forever for 0`
+      return `${n(m[2])} leaves for good to free ${n(m[1])} · $0`
     case 'next':
-      return 'Return to the fair'
+      return 'Back on the train'
     case 'hold':
-      return 'Close the pick · no pair, booking or bounty available'
+      return 'Sit tight · no play, ringer or getaway available'
     case 'reserve':
     case 'pass':
       return 'Close the pick'
@@ -90,7 +91,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
   }
   const highlighted = [
     partners.size && (focus !== undefined ? 'cover' : 'partners'),
-    substitutes.size && 'bookings',
+    substitutes.size && 'ringers',
   ]
     .filter(Boolean)
     .join(' and ')
@@ -118,36 +119,37 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
     s.stage === 'audit' ? 'Now' : !remaining ? 'This pick' : remaining === 1 ? '1 pick' : remaining + ' picks'
   const warnings = risk
     ? `<div class="warnings">
-       <div><span>Banned</span><b>${traitIcon(risk)} ${trait(risk)} decoys</b></div>
-       <div><span>Next ban</span><b>${later ? traitIcon(later) + ' ' + trait(later) : 'None'}</b></div>
-       <div><span>Until bell</span><b>${icon('Bell')}${countdown}</b></div>
-       </div>`
+       <div><span>Wired ahead</span><b>${traitIcon(risk)} ${trait(risk)}</b></div>
+       <div><span>Wire after that</span><b>${later ? traitIcon(later) + ' ' + trait(later) : 'None'}</b></div>
+       <div><span>Until town</span><b>${icon('Bell')}${countdown}</b></div>
+       </div>
+       <div class="telegram"><span>${description(risk).wire}</span></div>`
     : ''
   const bell = s.auditsPaid + 1
   const totals =
     risk && rows.length
       ? choose(
           selection === 'forecast' ? '' : 'forecast',
-          `<span>Bell ${bell}</span>
-         <span>Covered <strong>${billNow.covered}</strong></span>
-         <span class="${billNow.risk ? 'unsafe' : ''}">At risk <strong>${billNow.risk}</strong></span>
-         <span>Potential <strong>${billNow.potential}</strong>${icon('Next')}</span>`,
+          `<span>Town ${bell}</span>
+         <span>Covered <strong>$${billNow.covered}</strong></span>
+         <span class="${billNow.risk ? 'unsafe' : ''}">At risk <strong>$${billNow.risk}</strong></span>
+         <span>Possible <strong>$${billNow.potential}</strong>${icon('Next')}</span>`,
           'forecast' + (selection === 'forecast' ? ' selected' : '')
         )
       : ''
   const stage = {
-    market: 'Recruit a thief',
-    pledge: 'Give the crew a job',
-    repair: 'Cover the gap',
-    audit: 'The watch arrives',
-    statement: 'Bell ' + s.auditsPaid + ' takings',
+    market: 'Recruit a grifter',
+    pledge: 'Set up a play',
+    repair: 'A hook has no stall',
+    audit: 'The wire got here first',
+    statement: 'Town ' + s.auditsPaid + ' take',
   }[s.stage]
   const direction = {
-    market: 'Tap a recruit to preview partners and earnings.',
-    pledge: 'Tap a thief to see available moves.',
-    repair: 'Cover exposed workers or let them go to jail.',
-    audit: 'Banned decoys sit out. Cover exposed workers to get paid.',
-    statement: 'Each payment shows the decoy who worked.',
+    market: 'Tap a grifter in the club car to preview plays.',
+    pledge: 'Tap a grifter to see available moves.',
+    repair: 'Cover exposed hooks or let them be pinched.',
+    audit: 'Cover exposed hooks. Grifters on the wire lie low.',
+    statement: 'Each take shows who stalled.',
   }[s.stage]
   const playbill =
     moves.length === 0
@@ -166,14 +168,14 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
       : ''
   const jobs = rows
     .map(({ ward, backer, sub, danger, trouble, base, amount, bonus }) => {
-      let cord = tag('Paired')
+      let cord = tag('Play')
       let warning = ''
       if (trouble) {
-        const label = backer === null ? 'Exposed' : 'Banned'
+        const label = backer === null ? 'Exposed' : 'Wired'
         cord = `<span class="broken" aria-hidden="true">${icon('Exposed')}</span><b>${label}</b>`
         const mark = danger && risk ? traitIcon(risk) : icon('Crown')
-        const stake = bonus > 0 ? '+' + bonus + ' bonus' : crowns(base)
-        const baseNote = bonus > 0 ? ' Base ' + base + ' · ' + amount + ' total.' : ''
+        const stake = bonus > 0 ? '+$' + bonus + ' bonus' : dollars(base)
+        const baseNote = bonus > 0 ? ' Base $' + base + ' · $' + amount + ' total.' : ''
         warning = `<div class="risk">${mark}<span>${n(ward)} needs cover. <b>${stake} at risk.</b>${baseNote}</span></div>`
       } else if (risk) {
         const status =
@@ -186,18 +188,18 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
                 : s.locked.includes(ward)
                   ? 'Locked'
                   : 'Take'
-        cord = tag(status) + '<b>' + amount + '</b>' + (bonus > 0 ? hint('+' + bonus + ' bonus') : '')
+        cord = tag(status) + '<b>$' + amount + '</b>' + (bonus > 0 ? hint('+$' + bonus + ' bonus') : '')
       }
       return `<div class="act${trouble ? ' trouble' : ''}">
-   ${backer === null ? tag('No decoy') : portrait(backer, 'partner' + (danger ? ' barred' : ''))}
+   ${backer === null ? tag('No stall') : portrait(backer, 'partner' + (danger ? ' barred' : ''))}
    <div class="cord">${cord}</div>
    ${portrait(ward, 'partner')}
-   ${sub === undefined ? '' : '<div class="booking">' + tag('Understudy') + portrait(sub, 'strip') + '</div>'}
+   ${sub === undefined ? '' : '<div class="booking">' + tag('Ringer') + portrait(sub, 'strip') + '</div>'}
    ${warning}
    </div>`
     })
     .join('')
-  const bill = jobs ? zone('Decoy', jobs, tag('Worker')) : ''
+  const bill = jobs ? zone('Stall', jobs, tag('Hook')) : ''
   const others = (label: string, ids: number[]) => (ids.length ? zone(label, rack(ids)) : '')
   const receipts =
     s.stage === 'statement'
@@ -209,28 +211,29 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
                 face(card(backer), 'strip', { role: 'Decoy', track: false }),
                 '<b role="img" aria-label="paid for">' + icon('Payment') + '</b>',
                 face(card(ward), 'strip', { role: 'Worker', track: false }),
-                '<strong>+' + payment + '</strong>'
+                '<strong>+$' + payment + '</strong>'
               ) +
               (s.bonds[ward] !== undefined && s.bonds[ward] !== backer
                 ? hint(n(backer) + ' stood in for ' + n(ward))
                 : '') +
-              (payment > card(ward).value ? hint(n(ward) + ' · ' + breakdown(ward, payment)) : '')
+              hint('Mark · ' + companies[card(ward).color].mark +
+                (payment > card(ward).value ? ' · ' + breakdown(ward, payment) : ''))
           )
           .join('') +
-        tag('This bell · ' + crowns(s.statement.reduce((a, p) => a + p.payment, 0))) +
+        tag('This town · ' + dollars(s.statement.reduce((a, p) => a + p.payment, 0))) +
         '</div>'
       : ''
-  const free = others('Back room', s.purse)
+  const free = others('Compartment', s.purse)
   const rooms =
-    others('In jail', s.defaults) + others('Sitting out', s.sidelined) + others('Gone for good', s.retired)
+    others('Pinched', s.defaults) + others('Lying low', s.sidelined) + others('Gone for good', s.retired)
   const pick =
     moves.length && s.stage === 'pledge'
-      ? tag(s.adjusted ? 'Adjustment used' : 'One adjustment available')
+      ? tag(s.adjusted ? 'Fix used' : 'One fix available')
       : ''
-  const upcoming = s.stage !== 'market' && moves.length > 0 ? others('Still at the fair', s.market) : ''
+  const upcoming = s.stage !== 'market' && moves.length > 0 ? others('Still in the club car', s.market) : ''
   const ahead =
     s.stage === 'statement' && risk
-      ? '<section class="next-watch">' + tag('Coming up · Bell ' + bell) + warnings + totals + '</section>'
+      ? '<section class="next-watch">' + tag('Coming up · Town ' + bell) + warnings + totals + '</section>'
       : ''
   // Without any pairs yet, let the crew sit alongside the recruits on wide screens.
   const split = offers && !bill && !rooms
@@ -238,30 +241,30 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
     (s.stage === 'statement' ? '' : warnings + totals) +
     `<div class="fairground"><section>${playbill}${offers}${receipts}${ahead}${pick}${split ? '' : free}</section><section>${split ? free : bill}${rooms}${upcoming}</section></div>`
   const bells = t.audits.length - s.auditsPaid
-  const loss = (id: number) => `${card(id).value} base × ${bells} ${bells === 1 ? 'bell' : 'bells'} at stake`
+  const loss = (id: number) => `$${card(id).value} base × ${bells} ${bells === 1 ? 'town' : 'towns'} at stake`
   // Preserve the exposed worker in the fixed drawer even when the bill is off screen.
   const close = choose('', 'Close', 'link-btn')
   function breakdown(worker: number, amount: number) {
     const base = card(worker).value
-    return amount === base ? crowns(base) : base + ' base + ' + (amount - base) + ' bonus'
+    return amount === base ? dollars(base) : dollars(base) + ' base + $' + (amount - base) + ' bonus'
   }
   function previewList() {
     if (!preview) return ''
-    if (!preview.moves.length) return hint('No immediate pair or booking with this thief.')
+    if (!preview.moves.length) return hint('No immediate play or ringer booking for this grifter.')
     const entries = preview.moves.map((m) => {
       if (m[0] !== 'secure' && m[0] !== 'standby') return ''
       const [, worker, decoy] = m
       const booking = m[0] === 'standby'
-      const role = booking ? 'Understudy for' : worker === selected ? 'Worker with' : 'Decoy for'
+      const role = booking ? 'Ringer for' : worker === selected ? 'Hook with' : 'Stall for'
       const amount = booking ? reserveQuote(t, s, worker, decoy) : quote(t, s, worker, decoy)
       const other = worker === selected ? decoy : worker
-      const note = (threat(decoy) ? n(decoy) + ' banned · ' : '') + breakdown(worker, amount)
+      const note = (threat(decoy) ? n(decoy) + ' fits the wire · ' : '') + breakdown(worker, amount)
       const total = bellChange(t, preview.after, m, billNow)
       return `<li>${image(person(card(other)), other === worker ? 'Worker' : 'Decoy')}<div><b>${role} ${n(other)}</b>
         ${hint(note + (booking ? '' : alerts([worker, decoy])))}</div><span>${total}</span></li>`
     })
     return (
-      row(tag('Possible jobs · ' + entries.length), tag('Crew at bell ' + bell)) +
+      row(tag('Possible plays · ' + entries.length), tag('Outfit in town ' + bell)) +
       '<ul class="quotes">' +
       entries.join('') +
       '</ul>'
@@ -276,15 +279,15 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
       case 'bridge': {
         const [, worker, decoy] = m
         const other = worker === id ? decoy : worker
-        const action = worker === id ? 'Decoy' : 'Worker'
+        const action = worker === id ? 'Stall' : 'Hook'
         const amount = quote(t, s, worker, decoy)
-        const take = threat(decoy) ? n(decoy) + ' banned · ' + amount + ' at risk' : breakdown(worker, amount)
+        const take = threat(decoy) ? n(decoy) + ' fits the wire · ' + dollars(amount) + ' at risk' : breakdown(worker, amount)
         const exposed = alerts([worker, decoy])
         const note = m[0] === 'bridge' ? ' · both return free' : exposed
         const label = threat(decoy)
           ? 'At risk'
           : m[0] === 'bridge'
-            ? 'One bell'
+            ? 'One town'
             : exposed
               ? 'Moves cover'
               : 'Covered'
@@ -302,7 +305,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
         return commit(
           moves,
           m,
-          kind('One bell') + explain(t, s, m) + bonus + hint('Original pair returns') + change(),
+          kind('One town') + explain(t, s, m) + bonus + hint('Original play resumes') + change(),
           'temporary'
         )
       }
@@ -310,8 +313,8 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
         return commit(
           moves,
           m,
-          kind('Jail') +
-            'Allow arrest · 0 crowns' +
+          kind('Pinched') +
+            'Let them be pinched · $0' +
             hint(n(id) + ' loses future takes until freed.') +
             change(),
           'warn'
@@ -321,7 +324,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
         return commit(
           moves,
           m,
-          kind(m[0] === 'settle' ? 'Permanent' : 'Jail') + explain(t, s, m) + change(),
+          kind(m[0] === 'settle' ? 'Permanent' : 'Pinched') + explain(t, s, m) + change(),
           'warn'
         )
       case 'salvage':
@@ -368,18 +371,18 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
         : null
     let gain = ''
     if (risk && context != null) {
-      if (threat(context)) gain = hint(n(context) + ' is banned at the bell.')
+      if (threat(context)) gain = hint(n(context) + ' fits the wire.')
       else {
         const booked = s.insurance[selected] !== undefined
         const amount = booked ? reserveQuote(t, s, selected, context) : quote(t, s, selected, context)
         const standIn = booked || s.returning[selected] !== undefined
         gain = hint(
-          n(context) + (standIn ? ' stands in' : ' covers') + ' · ' + crowns(amount) + ' at the bell'
+          n(context) + (standIn ? ' stands in' : ' covers') + ' · ' + dollars(amount) + ' in town'
         )
       }
     }
     const state = s.defaults.includes(selected)
-      ? 'In jail'
+      ? 'Pinched'
       : s.retired.includes(selected)
         ? 'Gone for good'
         : s.bonds[selected] !== undefined
@@ -400,16 +403,16 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
   }
   if (totals && selection === 'forecast') {
     dock =
-      row(tag('Bell ' + bell + ' · projected crowns'), close) +
+      row(tag('Town ' + bell + ' · projected take'), close) +
       hint(
-        'Covered pairs pay at the bell. Potential includes the current value of threatened pairs. A new decoy can change the bonus.'
+        'Covered plays pay in town. Possible includes the current value of threatened plays. A new stall can affect the bonus.'
       ) +
       '<ul class="quotes">' +
       rows
         .map(
           ({ ward, trouble, amount }) =>
             `<li><div><b>${n(ward)}</b>${hint(breakdown(ward, amount))}</div>
-        <span class="${trouble ? 'unsafe' : ''}">${trouble ? 'At risk' : 'Covered'} · ${amount}</span></li>`
+        <span class="${trouble ? 'unsafe' : ''}">${trouble ? 'At risk' : 'Covered'} · $${amount}</span></li>`
         )
         .join('') +
       '</ul>'

@@ -434,7 +434,7 @@
   border: 1px solid #c4ae85;
   border-radius: 6px;
   display: grid;
-  grid-template-columns: 1.32fr 1fr 1fr;
+  grid-template-columns: 1.25fr 1.15fr 1fr;
   align-items: center;
   overflow: hidden;
 }
