@@ -217,7 +217,7 @@ test('Mistaken identity, Slip the lock and Raise a scene work independently of p
   t.audits[0] = 'Violet'
   s.reissued.push(2)
   assert.equal(quote(t, s, 2, 5), 5)
-  assert.match(wording(t.deck[2]!, ['Spent']), /Bell bonus active/)
+  assert.match(wording(t.deck[2]!, ['Spent']), /Wire bonus active/)
   t.audits[0] = 'Moon'
   assert.equal(quote(t, s, 2, 5), 3)
   assert.equal(quote(t, s, 4, 3), 12)

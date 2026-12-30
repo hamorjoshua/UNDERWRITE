@@ -2,10 +2,10 @@ import type { Table } from './cards.ts'
 import { nameOf } from './faces.ts'
 import { forecast, recruitment } from './forecast.ts'
 import { bears, quote, type State, type Move } from './game.ts'
-import { trait } from './print.ts'
+import { trait, restriction, description, landings } from './print.ts'
 import type { Tip } from './tour.ts'
 
-const crowns = (n: number) => n + (n === 1 ? ' crown' : ' crowns')
+const dollars = (n: number) => '$' + n
 
 // Each visit teaches the part of the turn that is actually on screen. Examples
 // use the visible crew and legal actions, never the solution or the next draw.
@@ -24,8 +24,8 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
     add(
       'end',
       '.result h2',
-      'The fair is over',
-      `Your crew took ${crowns(s.payout)} against a target of ${t.target}. Open Log to see how each pick changed your total.`,
+      'Last landing',
+      `Your outfit took ${dollars(s.payout)}. The nut was $${t.target}. Open Log to see how each pick changed your total.`,
       false
     )
     return steps
@@ -34,8 +34,8 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
     add(
       'ledger',
       '.dock .row',
-      'Read the bill',
-      'Each worker earns their price plus any bonus. Potential counts threatened pairs at today’s value. Changing a decoy can change the bonus.',
+      'Read the forecast',
+      'Each hook takes their nerve in dollars plus any bonus. Possible counts threatened plays at today’s value. Swapping stalls can affect the bonus.',
       false
     )
     return steps
@@ -45,12 +45,12 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
       bill.rows.find((r) => r.backer === null && r.ward === selected) ??
       bill.rows.find((r) => r.backer === null)!
     const canCover = moves.some((m) => (m[0] === 'cover' || m[0] === 'bridge') && m[1] === gap.ward)
-    const reason = s.stage === 'audit' ? `${trait(watch)} decoys are banned.` : 'A decoy moved.'
+    const reason = s.stage === 'audit' ? `No ${description(watch).people} can stall here.` : 'A stall moved.'
     add(
       s.stage,
       '.gap-title',
       `${name(gap.ward)} needs cover`,
-      `${reason} ${canCover ? 'Pick a replacement below to keep this worker earning.' : 'There’s no cover for this worker right now.'} An arrest pays nothing and sends the worker to jail.`
+      `${reason} ${canCover ? 'Pick a replacement below to keep this hook earning.' : 'There’s no cover for this hook right now.'} A pinched hook takes nothing until freed.`
     )
     return steps
   }
@@ -63,9 +63,9 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
         '.recruit-choice .primary',
         'Ready to recruit?',
         (jobs.length
-          ? 'Gold outlines mark partners. Dashed ones mark understudies.'
-          : `${name(selected)} has no immediate job. You can still recruit them for later.`) +
-          ' Tap Recruit to take this thief or Close to compare another.'
+          ? 'Gold outlines mark partners. Dashed ones mark ringers.'
+          : `${name(selected)} has no immediate play. You can still recruit them for later.`) +
+          ' Tap Recruit to take this grifter or Close to compare another.'
       )
       return steps
     }
@@ -76,31 +76,31 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
       add(
         'book',
         action(booking),
-        'Hire an understudy',
-        `${name(booking[2])} can cover ${name(booking[1])} for one bell. Booking locks all three thieves until payday, then the original pair returns.`
+        'Book a ringer',
+        `${name(booking[2])} can cover ${name(booking[1])} for one landing. Booking locks all three grifters until payment, then the original play resumes.`
       )
     }
     if (job?.[0] === 'secure') {
       const [, worker, decoy] = job
-      const amount = crowns(quote(t, s, worker, decoy))
+      const amount = dollars(quote(t, s, worker, decoy))
       const danger = bears(card(decoy), watch)
       add(
         'job',
         action(job),
-        'Read a job offer',
-        `${name(decoy)} would distract the watch for ${name(worker)}. ${
+        'Read a play',
+        `${name(decoy)} would stall for ${name(worker)}. ${
           danger
-            ? `This decoy is banned, so ${amount} would be at risk.`
-            : `This pair could earn ${amount} at the bell.`
-        } Tap the offer to make the pair.`
+            ? `This stall fits the wire, so ${amount} would be at risk.`
+            : `This play could bring in ${amount} at the landing.`
+        } Tap the offer to set up the play.`
       )
     }
     if (turnIn)
       add(
         'turn-in',
         action(turnIn),
-        'Cash out early',
-        `Turning in ${name(selected)} pays ${crowns(card(selected).value)} now. You lose this worker for good and their decoy becomes free.`,
+        'Go ashore',
+        `Have ${name(selected)} go ashore for ${dollars(card(selected).value)} now. You lose this hook for good and their stall goes free.`,
         !booking && !job
       )
     if (!steps.length)
@@ -118,16 +118,16 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
     add(
       'paid',
       '.bill-head h2',
-      `Bell ${s.auditsPaid} paid ${crowns(paid)}`,
-      `You have ${s.payout} of ${t.target} crowns. Pairs can earn again. Check the new ban before you head back to the fair.`
+      `${landings[s.auditsPaid - 1]} paid ${dollars(paid)}`,
+      `You have $${s.payout} of $${t.target}. Plays can pay again. Read the next wire before you cast off.`
     )
     return steps
   }
   add(
     'goal',
     '.tally',
-    'Make a fortune at the fair',
-    `Collect ${crowns(t.target)} by the fourth bell. Pair a worker with a decoy to earn crowns. The bell rings every three picks.`,
+    'Make the nut',
+    `You owe your backer ${dollars(t.target)} by New Orleans. The stall draws attention. The hook takes the money. You land every three picks.`,
     s.picks === 0
   )
   if (s.stage === 'market') {
@@ -135,23 +135,23 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
       add(
         'forecast',
         '.forecast',
-        'What will the bell pay?',
-        `${crowns(bill.covered)} covered. ${bill.risk ? `${crowns(bill.risk)} at risk until you find cover.` : 'Every pair is safe for now.'} Tap the forecast to see each worker’s share.`
+        'What’s the take?',
+        `${dollars(bill.covered)} covered. ${bill.risk ? `${dollars(bill.risk)} at risk until you find cover.` : 'Every play is safe for now.'} Tap the forecast to see each hook’s take.`
       )
     }
     add(
       'watch',
       '.warnings > div:first-child',
-      'Watch the decoys',
-      `At the next bell, ${trait(watch)} decoys must sit out. Their workers need cover to get paid. The watch only checks the decoy’s traits.`,
+      'Read the wire',
+      `Wired ahead · ${trait(watch)}. ${restriction(watch)} They can still work as hooks.`,
       s.picks === 0
     )
     const thief = s.market[0]!
     add(
       'recruit',
       '.bill-head + .cast-rack > div:first-child',
-      'Pick one thief',
-      `${name(thief)} can earn ${crowns(card(thief).value)} before bonuses. Tap a portrait to preview jobs. Recruit takes the thief.`,
+      'Recruit a grifter',
+      `${name(thief)} can earn ${dollars(card(thief).value)} before bonuses. Tap a portrait to preview plays. Recruit takes the grifter.`,
       s.picks === 0
     )
   } else {
@@ -163,30 +163,30 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
       add(
         'understudy',
         portrait(booking[1]),
-        'Keep a banned pair earning',
-        `Tap ${name(booking[1])} to see who can stand in. An understudy needs a matching coat or act, or a price at least as high as the worker’s.`
+        'Keep a play earning',
+        `Tap ${name(booking[1])} to see who can stand in. A ringer needs a matching racket or pose, or at least as much nerve as the hook.`
       )
     if (job?.[0] === 'secure') {
       add(
         'pair',
         portrait(job[1]),
-        'Find a decoy',
-        `Tap ${name(job[1])} to see partners. A decoy usually needs a higher price and the same coat or act as the worker.`
+        'Find a stall',
+        `Tap ${name(job[1])} to see partners. A stall usually needs more nerve than the hook and the same racket or pose.`
       )
     } else if (!booking && sell?.[0] === 'settle') {
       add(
         'sell',
         portrait(sell[1]),
-        'No new pair fits',
-        `Tap ${name(sell[1])} to see the turn-in price. ` +
-          (s.adjusted ? 'Your adjustment is spent.' : 'You can make one adjustment first.')
+        'No new play fits',
+        `Tap ${name(sell[1])} to see the take for going ashore. ` +
+          (s.adjusted ? 'Your fix is spent.' : 'You can make one fix first.')
       )
     } else if (hold) {
       add(
         'hold',
         action(hold),
-        'Keep the crew for later',
-        'No pair, booking or bounty is available. Close the pick to move on. Your free thieves stay in the back room.'
+        'Sit tight',
+        'No play, ringer or getaway is available. Sit tight to move on. Free grifters stay in the cabin.'
       )
     }
   }

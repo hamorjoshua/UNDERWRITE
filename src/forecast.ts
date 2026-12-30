@@ -66,12 +66,12 @@ export function bellChange(t: Table, s: State, m: Move, before: ReturnType<typeo
   const after = play(t, s, m)
   // A turn-in can win immediately, before the bell. Never include the
   // bounty a second time when the same move also triggers payment.
-  if (after.auditsPaid === s.auditsPaid && after.payout >= t.target) return 'Target reached'
+  if (after.auditsPaid === s.auditsPaid && after.payout >= t.target) return 'Nut made'
   const paid = after.auditsPaid > s.auditsPaid
   const next = paid ? null : forecast(t, after)
   const amount = next?.covered ?? after.statement.reduce((n, line) => n + line.payment, 0)
   const delta = amount - before.covered
-  const change = delta ? ' (' + (delta > 0 ? '+' : '−') + Math.abs(delta) + ')' : ''
-  const risk = next && next.risk !== before.risk ? ' · ' + next.risk + ' at risk' : ''
-  return (paid ? 'Bell pays ' : 'Covered ') + amount + change + risk
+  const change = delta ? ' (' + (delta > 0 ? '+' : '−') + '$' + Math.abs(delta) + ')' : ''
+  const risk = next && next.risk !== before.risk ? ' · $' + next.risk + ' at risk' : ''
+  return (paid ? 'Landing pays $' : 'Covered $') + amount + change + risk
 }

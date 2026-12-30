@@ -78,9 +78,22 @@
   margin: 0 auto 7px;
   max-width: 780px;
 }
+.steamer {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2;
+  object-fit: cover;
+  border: 1px solid #956633;
+  border-radius: 4px;
+}
+.invitation .steamer {
+  width: clamp(96px, 28%, 155px);
+  aspect-ratio: 1.4;
+}
 .invitation strong {
-  font-weight: normal;
-  font-style: italic;
+  display: block;
+  margin-bottom: 3px;
+  color: #852617;
 }
 .playbill {
   display: grid;
@@ -93,6 +106,31 @@
 }
 .playbill .eyebrow {
   margin-top: 8px;
+}
+.landings {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-evenly;
+  gap: 4px;
+  margin: 0;
+  list-style: none;
+  padding: 10px 0;
+  border-block: 3px double var(--line);
+  font: 700 15px/1.1 var(--serif);
+}
+@media (max-height: 700px) {
+  .invitation {
+    gap: 8px;
+    font-size: 15px;
+  }
+  .invitation .steamer {
+    width: 84px;
+  }
+}
+.landings li[aria-current] {
+  color: #922a16;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .cameos {
   display: flex;
@@ -118,15 +156,6 @@
 .duet .portrait + .portrait {
   margin-left: -14px;
   transform: rotate(6deg);
-}
-.invitation .portrait {
-  width: 44px;
-}
-.invitation .portrait:first-child {
-  margin-top: -12px;
-}
-.invitation .portrait + .portrait {
-  margin: 12px 0 0 -10px;
 }
 .named .tool {
   font-size: 13px;
@@ -180,9 +209,6 @@
     font-size: 15px;
     gap: 7px;
   }
-  .invitation .portrait {
-    width: 36px;
-  }
   .named .portrait-card .power {
     font-size: 14px;
   }
@@ -198,8 +224,9 @@
   .invitation > div:last-child > span {
     display: none;
   }
-  .invitation .portrait {
-    width: 36px;
+  .invitation .steamer {
+    width: 76px;
+    aspect-ratio: 2;
   }
 }
 @media (max-height: 475px) {
@@ -446,6 +473,19 @@
 .payment strong {
   font: 700 18px/1.13 var(--serif);
 }
+.play-story {
+  grid-column: 1 / -1;
+  color: var(--deep);
+  font: italic 16px/1.23 var(--serif);
+}
+.receipt .play-story {
+  margin-block: 6px 4px;
+}
+.receipt .minor + .row {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
 .payment b {
   font: 700 23px/1 var(--serif);
   text-align: right;
@@ -619,5 +659,43 @@
   }
   .named .intervene {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.telegram,
+.wire-copy {
+  color: #714225;
+  font: 600 12px/1.3 ui-monospace, monospace;
+  text-align: center;
+  letter-spacing: .045em;
+}
+.telegram {
+  background: #f6e6c4;
+  padding: 5px 8px;
+  border-bottom: 1px dashed #b79b6b;
+}
+.wire-copy {
+  margin: -4px 0 12px;
+}
+
+/* Reserve room for a whole pose name beside the smaller portraits. */
+.named .portrait-card .marks {
+  overflow-wrap: normal;
+}
+@media (min-width: 380px) and (max-width: 435px), (min-width: 861px) and (max-width: 950px) {
+  .named .partner {
+    grid-template-columns: min(40%, 66px) 1fr;
+  }
+  .named .partner .marks,
+  .named .strip .marks {
+    font-size: 12px;
+  }
+}
+@media (max-width: 379px) {
+  .named .partner .picture {
+    width: 44%;
+  }
+  .named .partner .caption {
+    flex: 1;
   }
 }

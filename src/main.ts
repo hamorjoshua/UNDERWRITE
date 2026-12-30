@@ -2,7 +2,7 @@ import { start } from './frame/start.ts'
 import './style.css'
 import { inscription, powers, presets, type Power } from './cards.ts'
 import { deals } from './deals.ts'
-import { billFor, cast, orders, person, printing, setID, setName, title } from './print.ts'
+import { billFor, cast, landings, orders, person, playStory, printing, setID, setName, title } from './print.ts'
 import { icon } from './icons.ts'
 import { directory, image, legend, sample, type Role } from './faces.ts'
 import * as stage from './stage.ts'
@@ -131,24 +131,33 @@ function illustrations(ids: number[], role?: Role) {
   return '<div class="cameos">' + ids.map((id) => image(person(table.deck[id]!), role)).join('') + '</div>'
 }
 function headliners(roster: ReturnType<typeof billFor>) {
-  const ids = 'leads' in roster
-    ? roster.leads.map((key) => table.deck.findIndex((c) => c.printKey === key))
-    : [0, 1]
-  return illustrations(ids)
+  if (!('leads' in roster)) return illustrations([0, 1])
+  const stall = table.deck.find((c) => c.printKey === roster.decoy)!
+  const hook = table.deck.find((c) => c !== stall && roster.leads.includes(c.printKey!))!
+  return (
+    '<div class="cameos">' + image(person(stall), 'Decoy') + image(person(hook), 'Worker') +
+    '</div><p class="play-story">' + playStory(stall, hook) + '</p>'
+  )
 }
+const steamer = '<img class="steamer" src="./art/canopy.webp" alt="A Mississippi paddle steamer in the moonlight">'
 function playbill() {
   const roster = rosterOf(game.mode)
   if (!roster) return
+  const paid = current().auditsPaid
+  const route = landings.map((port, i) =>
+    `<li${i === paid ? ' aria-current="step"' : ''}>${port}</li>`
+  ).join('')
   show(
     roster.title,
     '<div class="playbill">' +
-      headliners(roster) +
+      steamer +
       '<h3>' +
-      setName +
+      title +
       '</h3><p>' +
       story.premise +
-      '</p>' +
-      tag('This deal') +
+      '</p><ol class="landings" aria-label="Landings downriver">' + route + '</ol>' +
+      tag('A play aboard the ' + roster.title) +
+      headliners(roster) +
       '<p>' +
       roster.premise +
       '</p></div>'
@@ -157,7 +166,7 @@ function playbill() {
 function openingCard(roster: ReturnType<typeof billFor>) {
   return (
     '<div class="invitation">' +
-    headliners(roster) +
+    steamer +
     '<div><strong>' +
     story.opening +
     '</strong> <span>' +
@@ -241,7 +250,7 @@ function toolbar() {
   return tools
     .map(([action, name]) =>
       btn(
-        icon(name) + (action === 'guide' && !table.set ? 'Guide' : name),
+        icon(name) + (action === 'guide' && !table.set ? 'Guide' : action === 'deals' ? 'Trips' : name),
         action === 'guide' && table.set ? 'tips' : action,
         '',
         'tool',
@@ -261,7 +270,7 @@ function modeLabel(mode: Mode) {
           : mode.edition === 3
             ? 'Third edition · '
             : '') +
-      (mode.kind === 'journey' ? 'Run ' + (mode.picks.length + 1) + '/3 · ' : '') +
+      (mode.kind === 'journey' ? 'Circuit ' + (mode.picks.length + 1) + '/3 · ' : '') +
       'Rank ' +
       (rankOf(mode) + 1)
     )
@@ -274,24 +283,24 @@ function endPanel() {
   const final = run && indexOf(m) === 2
   const call =
     run && won && !final
-      ? btn('Choose a reward', 'reward', '', 'primary')
+      ? btn(table.set ? 'Choose a gaff' : 'Choose a reward', 'reward', '', 'primary')
       : fresh(m)
-        ? btn(run ? 'New run' : 'Fresh deal · Same rank', 'again', '', 'primary')
+        ? btn(run ? 'New circuit' : 'Fresh trip · Same rank', 'again', '', 'primary')
         : btn('Replay this study', 'again', '', 'primary')
   if (table.set) {
     const finalScene = story.finale(table, current(), won)
     const next =
       m.kind === 'challenge' && won && m.rank < 7 ? btn('Advance to rank ' + (m.rank + 2), 'advance') : ''
-    const retry = !won && m.kind === 'challenge' ? btn('Retry this deal', 'retry', '', 'primary') : ''
+    const retry = !won && m.kind === 'challenge' ? btn('Retry this trip', 'retry', '', 'primary') : ''
     return `<section class="result conclusion ${won ? 'triumph' : 'defeat'}">
       <div class="emblem">${story.seal}</div>
-      ${tag((run && (final || !won) ? (won ? 'Run complete' : 'Run over') : won ? 'Victory' : 'Deal lost') + ' · ' + modeLabel(m))}
+      ${tag((run && (final || !won) ? (won ? 'Circuit complete' : 'Circuit over') : won ? 'Victory' : 'Trip lost') + ' · ' + modeLabel(m))}
       <h2>${finalScene.headline}</h2>
       ${illustrations(finalScene.faces, finalScene.paid ? 'Worker' : undefined)}
-      <div class="ending-score">${score(table, current())} / ${table.target} ${stage.units.toLowerCase()}</div>
+      <div class="ending-score">$${score(table, current())} / $${table.target}</div>
       <p>${finalScene.story}</p>
       ${tag(finalScene.detail)}
-      <div class="ending-actions">${retry}${retry ? btn('Fresh deal · Same rank', 'again') : call}${next}</div>
+      <div class="ending-actions">${retry}${retry ? btn('Fresh trip · Same rank', 'again') : call}${next}</div>
     </section>`
   }
   return (
@@ -392,7 +401,7 @@ function drawBoard(reason: 'deal' | 'new' | 'play' | 'select' | 'guide', committ
       ? '<div class="old-print">' +
         archive.title +
         ' · Original cards ' +
-        btn('New cast', 'deals', '', 'link-btn') +
+        btn('New trip', 'deals', '', 'link-btn') +
         '</div>'
       : '') +
     (warning ? '<p role="alert">' + warning + '</p>' : '') +
@@ -497,14 +506,14 @@ function setup(keep = false) {
       ranks +
       '</div>' +
       '<p>' +
-      setName +
+      title +
       ' · ' +
       cast.length +
-      ' thieves in five companies. Each of the 192 deals brings a different crew of 16. Each rank asks for at least 3 more crowns.</p>' +
-      btn('Meet the cast · ' + cast.length, 'cast') +
-      btn('New deal · Rank ' + (rank + 1), 'ask', 'challenge', 'primary') +
-      '<h3>Three-deal run</h3><p>After a win, tie a ribbon to an arrival position. It adds a talent there for the rest of the run. Ranks rise by two each stage up to 8. Losing ends the run.</p>' +
-      btn('New run', 'ask', 'journey', 'primary') +
+      ' grifters in five rackets. Each of the 192 trips brings a different outfit of 16. Each rank raises the nut by at least $3.</p>' +
+      btn(setName + ' · ' + cast.length, 'cast') +
+      btn('New trip · Rank ' + (rank + 1), 'ask', 'challenge', 'primary') +
+      '<h3>Three-trip circuit</h3><p>After a win, hide a gaff in a berth. Whoever gets that berth gains its talent for the rest of the circuit. Ranks rise by two each trip up to 8. Losing ends the circuit.</p>' +
+      btn('New circuit', 'ask', 'journey', 'primary') +
       (saves ? '<h3>Other saves</h3>' + saves : '') +
       '<h3>Practice</h3>' +
       btn('Original fixed puzzles', 'practice'),
@@ -567,14 +576,14 @@ function reward() {
         }
   )
   show(
-    'Choose a reward',
-    tag('Next target · ' + next.target) +
+    next.set ? 'Choose a gaff' : 'Choose a reward',
+    tag((next.set ? 'Next nut · $' : 'Next target · ') + next.target) +
       '<p>' +
       presentation(next).opening(next) +
       '</p><p>' +
       (m.kind === 'journey'
         ? m.set
-          ? 'The ribbon follows this position even if the next character changes. Printed talents stay active.'
+          ? 'The gaff stays in this berth. Each new occupant keeps their own talents too.'
           : 'Add an ability to the indicated serial for every remaining deal. Its printed text stays active.'
         : 'Choose your next inscription.') +
       '</p>' +
@@ -667,7 +676,7 @@ function select(button: HTMLButtonElement) {
       show(
         'How to play',
         (table.set
-          ? '<p>Tap Tips for a walkthrough of your board. Automatic tips appear once as you play. Restart tips to see them again without changing your deal.</p>' +
+          ? '<p>Tap Tips for a walkthrough of your board. Automatic tips appear once as you play. Restart tips to see them again without affecting your trip.</p>' +
             btn(tour.off ? 'Automatic tips · Off' : 'Automatic tips · On', 'tips-toggle') +
             btn('Restart tips', 'tips-reset') +
             btn('Turn animations · ' + (motion ? 'On' : 'Off'), 'turn-motion')
@@ -677,10 +686,10 @@ function select(button: HTMLButtonElement) {
             .rules(table)
             .map((r) => '<li>' + r + '</li>')
             .join('') +
-          '</ol><p>Undo stops at a reveal or the end of a live deal. Practice has unrestricted undo and its own guides.</p>' +
-          (table.set ? btn('Meet the cast · ' + cast.length, 'cast') : '') +
+          '</ol><p>Undo stops at a reveal or the end of a live trip. Practice has unrestricted undo and its own guides.</p>' +
+          (table.set ? btn(setName + ' · ' + cast.length, 'cast') : '') +
           (table.set === setID
-            ? '<h3>Shared talents</h3><p>Each thief also has a personal trick. Tap a portrait to see both. Decoy bonuses count for the person who actually covers the worker, including an understudy.</p>'
+            ? '<h3>Shared talents</h3><p>Each grifter also has a personal trick. Tap a portrait to see both. Stall bonuses count for whoever actually covers the hook, including a ringer.</p>'
             : '<h3>Abilities</h3>') +
           (table.set ? legend() : '') +
           powers

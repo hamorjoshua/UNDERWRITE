@@ -1,5 +1,5 @@
 import type { Card, Color, Table } from './cards.ts'
-import { cast, firstCast, person, print, printing, trait } from './print.ts'
+import { cast, firstCast, person, print, printing, trait, description } from './print.ts'
 import { companies, signature } from './companies.ts'
 import { badgeIcon, icon, traitIcon } from './icons.ts'
 import { btn, tag, hint } from './pieces.ts'
@@ -26,11 +26,11 @@ export function wording(c: Card, marks?: TalentMark[]) {
       const mark = marks?.[i]
       const labelText =
         mark === 'Spent' && trick && p === 'Reissue'
-          ? 'Escape used · Bell bonus active'
+          ? 'Escape used · Wire bonus active'
           : mark && talentLabels[mark]
       const status = mark ? icon(mark) + ' ' + labelText + ' · ' : ''
       const { name, text, when } = rules[p]
-      const label = tag(status + (i ? 'Ribbon · ' : '') + when)
+      const label = tag(status + (i ? 'Gaff · ' : '') + when)
       const personal = trick && !i ? '<strong class="trick">' + trick.text + '</strong>' : ''
       return '<span class="talent">' + label + '<b>' + name + '</b> · ' + text + personal + '</span>'
     })
@@ -39,8 +39,13 @@ export function wording(c: Card, marks?: TalentMark[]) {
 
 export type Role = 'Decoy' | 'Worker'
 
-// The public act is also the face shown at the fair. Both sheets use the
-// same coordinates, including for thieves from the first print.
+export function roleLine(m: Member, role: Role) {
+  const line = role === 'Decoy' ? m.stall : m.hook
+  return line.charAt(0).toUpperCase() + line.slice(1)
+}
+
+// The grand saloon shows the stall side of each card. Both sheets use the
+// same coordinates, including for grifters from the first print.
 export function image(m: Member, role?: Role) {
   const [sheet, x, y, n] = m.portrait as [number, number, number, number]
   return (
@@ -64,7 +69,7 @@ function traits(c: Card) {
 }
 function insignia(marks: TalentMark[]) {
   const symbols = marks.map((mark, i) => {
-    const label = (i ? 'Ribbon · ' : '') + talentLabels[mark]
+    const label = (i ? 'Gaff · ' : '') + talentLabels[mark]
     return `<span class="${mark}" role="img" aria-label="${label}" title="${label}">${badgeIcon(mark)}</span>`
   })
   return '<span class="insignia">' + symbols.join('') + '</span>'
@@ -90,10 +95,10 @@ export function face(
     c.value +
     '</b>' +
     (marks.length ? insignia(marks) : '') +
-    (c.extra?.length ? `<span class="badge" role="img" aria-label="Run reward">${icon('Reward')}</span>` : '') +
+    (c.extra?.length ? `<span class="badge" role="img" aria-label="Circuit reward">${icon('Reward')}</span>` : '') +
     '</span>' +
     '<span class="caption">' +
-    (role ? '<span class="job">' + role + '</span>' : '') +
+    (role ? '<span class="job">' + (role === 'Worker' ? 'Hook' : 'Stall') + '</span>' : '') +
     '<b>' +
     m.name +
     '</b><span class="marks">' +
@@ -101,18 +106,22 @@ export function face(
     '</span>' +
     '<span class="power">' +
     print[c.power!].name +
-    '</span></span></span>'
+    '</span>' +
+    (role && !track && style === 'sample' ? `<span class="role-line">${roleLine(m, role)}</span>` : '') +
+    '</span></span>'
   )
 }
 // Inspection flips only the example in the drawer's viewer or biography.
 // The table always reflects the job assigned by the game.
 export function sample(c: Card, role: Role = 'Decoy') {
+  const m = person(c)
   const sides = (['Decoy', 'Worker'] as const)
     .map((side) => face(c, 'sample', { role: side, track: false }))
     .join('')
   return btn(
-    '<span class="sides" aria-hidden="true">' + sides + '</span>' +
-      '<span class="flip-label">Flip to <span class="to-worker">Worker</span><span class="to-decoy">Decoy</span></span>',
+    `<span class="live">${m.name}. Stall. ${roleLine(m, 'Decoy')} Hook. ${roleLine(m, 'Worker')}</span>` +
+      '<span class="sides" aria-hidden="true">' + sides + '</span>' +
+      '<span class="flip-label">Flip to <span class="to-worker">Hook</span><span class="to-decoy">Stall</span></span>',
     'flip',
     '',
     'flip-card',
@@ -133,14 +142,13 @@ export const detail = (c: Card, role?: Role, inspect = false) =>
     : image(person(c), role)) +
   '<div><strong>' +
   nameOf(c) +
-  '</strong> · ' +
+  '</strong> · Nerve ' +
   c.value +
   hint(
     '<span class="marks ' +
       c.color +
       '">' +
       traits(c) +
-      (signature(c) ? '<span>' + companies[c.color].name + '</span>' : '') +
       '</span>'
   ) +
   '</div></div>'
@@ -153,13 +161,9 @@ function biography(m: Member) {
     icon('Expand') +
     icon('Collapse') +
     '</summary><div class="bio">' +
-    tag(m.key + ' · ' + m.subject) +
+    tag(m.key + ' · ' + m.subject + ' · ' + description(m.color).one) +
     sample(c) +
     wording(c) +
-    '<p><i>' +
-    m.story +
-    '</i></p>' +
-    (m.design ? hint(m.design) : '') +
     '</div></details>'
   )
 }
@@ -174,8 +178,6 @@ export function directory(set?: Table['set']) {
             return (
               '<h3>' +
               name +
-              ' · ' +
-              coat +
               '</h3>' +
               hint(style) +
               cast

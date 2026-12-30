@@ -434,7 +434,7 @@
   border: 1px solid #c4ae85;
   border-radius: 6px;
   display: grid;
-  grid-template-columns: 1.32fr 1fr 1fr;
+  grid-template-columns: 1.25fr 1.15fr 1fr;
   align-items: center;
   overflow: hidden;
 }
@@ -784,17 +784,48 @@
   font-size: clamp(13px, 3.6vw, 15px);
 }
 
-/* Leave the value clear even when a ribbon adds a second medallion. */
+/* Small cards share a strip for nerve, talent marks and the optional gaff. */
+:is(.tile, .partner, .strip) .picture {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  background: var(--deep);
+  padding-bottom: 2px;
+}
+:is(.tile, .partner, .strip) .picture .portrait {
+  grid-column: 1 / -1;
+  margin-bottom: -7px;
+}
+:is(.tile, .partner, .strip) :is(.denom, .insignia, .badge) {
+  position: relative;
+  inset: auto;
+}
+:is(.tile, .partner, .strip) .denom {
+  margin-inline: 2px 1px;
+}
+.tile .denom {
+  min-width: 20px !important;
+  font-size: 16px;
+  padding: 1px;
+}
 .insignia {
-  position: absolute;
-  bottom: 2px;
-  right: 2px;
+  grid-column: 2;
   display: flex;
-  max-width: calc(100% - 29px);
+  justify-content: flex-end;
   gap: 1px;
+  margin-right: 2px;
+}
+.tile .badge {
+  grid-column: 3;
+  width: 15px;
+  margin-right: 1px;
+}
+.sample .badge {
+  left: 2px;
+  right: auto;
 }
 .insignia > span {
-  width: 23px;
+  width: 20px;
   min-width: 0;
 }
 .badge .sigil,
@@ -820,22 +851,14 @@
   scroll-padding-top: 6px;
 }
 
-.partner .insignia,
-.strip .insignia {
-  top: 1px;
-  right: 1px;
-  bottom: auto;
-  max-width: calc(100% - 2px);
-}
 .partner .insignia > span,
 .strip .insignia > span {
   width: 17px;
 }
-.partner .badge,
-.strip .badge {
-  top: auto;
-  bottom: 1px;
-  width: min(16px, 32%);
+:is(.partner, .strip) .badge {
+  grid-column: 3;
+  width: 11px;
+  margin-right: 1px;
 }
 .forecast {
   width: 100%;
@@ -1049,6 +1072,7 @@
   font-size: 26px;
 }
 .sample .caption {
+  flex: 1;
   padding: 0 0 9px;
   gap: 6px;
   border-radius: 0 0 6px 6px;
@@ -1082,6 +1106,12 @@
   width: 80%;
   font-size: 17px;
   padding-top: 6px;
+}
+.sample .role-line {
+  font: italic 16px/1.2 var(--serif);
+  padding-inline: 10px;
+  color: var(--deep);
+  text-wrap: balance;
 }
 .flip-label {
   display: block;
@@ -1132,6 +1162,7 @@
   width: 31px;
 }
 .role-turn .insignia {
+  position: absolute;
   bottom: 7px;
   right: 7px;
 }

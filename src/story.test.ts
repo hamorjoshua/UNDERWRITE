@@ -1,11 +1,21 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { initial, play } from './game.ts'
-import { firstOrders, orders, person, printed } from './print.ts'
+import { firstOrders, orders, landings, person, playStory, printed } from './print.ts'
 import { image } from './faces.ts'
 import { recap, sequence } from './story.ts'
 
-test('Bell reveals match actual repairs, payments and turn-in bounties across all deals', () => {
+test('the same two grifters tell different stories when they swap jobs', () => {
+  const { deck } = printed(9, 0)
+  const widow = deck.find((c) => c.printKey === 'C07')!
+  const orso = deck.find((c) => c.printKey === 'C02')!
+  assert.equal(playStory(widow, orso),
+    'The Red Widow throws back her veil and gasps, “But I buried you!” Count Orso slips away with a gold timepiece, chain and all.')
+  assert.equal(playStory(orso, widow),
+    'Count Orso toasts the only man aboard who hasn’t bought a round. The Red Widow leaves with a long string of pearls.')
+})
+
+test('landing reveals match actual repairs, payments and final scores across all trips', () => {
   for (const [i, order] of orders.entries()) {
     const t = printed(i, 7)
     let state = initial(t)
@@ -20,6 +30,7 @@ test('Bell reveals match actual repairs, payments and turn-in bounties across al
         continue
       }
       assert.ok(turn)
+      assert.ok(turn.heading.includes(landings[before.auditsPaid]!))
       let total = before.payout + (move[0] === 'settle' ? t.deck[move[1]]!.value : 0)
       assert.equal(turn.start, total)
       if (paid) {
@@ -28,6 +39,7 @@ test('Bell reveals match actual repairs, payments and turn-in bounties across al
           assert.ok(turn.html.includes(person(t.deck[backer]!).name))
           const pair = image(person(t.deck[backer]!), 'Decoy') + image(person(t.deck[ward]!), 'Worker')
           assert.ok(turn.html.includes(pair))
+          assert.ok(turn.html.includes(playStory(t.deck[backer]!, t.deck[ward]!)))
           total += payment
           return total
         })
@@ -36,7 +48,7 @@ test('Bell reveals match actual repairs, payments and turn-in bounties across al
           totals
         )
         assert.equal(total, state.payout)
-        assert.ok(recap(t, before, state, move).includes('Bell ' + state.auditsPaid))
+        assert.ok(recap(t, before, state, move).includes(landings[state.auditsPaid - 1]!))
       } else {
         assert.match(turn.html, /Needs cover/)
         for (const [id, backer] of Object.entries(state.bonds)) {
