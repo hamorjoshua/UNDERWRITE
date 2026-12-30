@@ -84,7 +84,7 @@ export function face(
     (track ? 'data-piece="c' + c.id + '"' : '') +
     (role ? ' data-role="' + role + '"' : '') +
     '>' +
-    '<span class="picture">' +
+    `<span class="picture${m.markOnLeft ? ' mark-left' : ''}">` +
     image(m, role) +
     '<b class="denom">' +
     c.value +

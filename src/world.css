@@ -243,6 +243,11 @@
     0 0 0 1px #38250c,
     0 1px 2px #38250c55;
 }
+/* Keep the nerve value opposite the passenger's outstretched hand. */
+.mark-left .denom {
+  left: auto;
+  right: 2px;
+}
 .badge {
   position: absolute;
   right: 1px;
@@ -792,7 +797,8 @@
   display: flex;
   gap: 1px;
 }
-.tile .badge {
+.tile .badge,
+.Red .badge {
   right: auto;
   left: 1px;
 }
@@ -836,11 +842,20 @@
 .strip .insignia > span {
   width: 17px;
 }
-.partner .badge,
-.strip .badge {
+:is(.partner, .strip) .badge {
+  width: min(16px, 32%);
+}
+:is(.partner, .strip):not(.Red) .badge {
   top: auto;
   bottom: 1px;
-  width: min(16px, 32%);
+}
+/* Stack the two talents above the exchange on small Change cards. */
+:is(.partner, .strip).Red .insignia:has(+ .badge) {
+  flex-direction: column;
+  width: min(17px, 50% - 12px);
+}
+:is(.partner, .strip).Red .insignia > span {
+  max-width: 100%;
 }
 .forecast {
   width: 100%;
@@ -1052,6 +1067,10 @@
   width: 36px;
   padding: 4px;
   font-size: 26px;
+}
+.sample .mark-left .denom {
+  left: auto;
+  right: 7px;
 }
 .sample .caption {
   padding: 0 0 9px;

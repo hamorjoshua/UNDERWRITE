@@ -149,6 +149,7 @@
     {
       "key": "B03",
       "name": "Penny Drops",
+      "markOnLeft": true,
       "subject": "Druggist",
       "color": "Red",
       "emblem": "Leaf",
@@ -213,6 +214,7 @@
     {
       "key": "B07",
       "name": "The Red Widow",
+      "markOnLeft": true,
       "subject": "Baroness in mourning",
       "color": "Red",
       "emblem": "Moon",
@@ -373,6 +375,7 @@
     {
       "key": "B17",
       "name": "Aunt Cherry",
+      "markOnLeft": true,
       "subject": "Savings club treasurer",
       "color": "Red",
       "emblem": "Key",
@@ -389,6 +392,7 @@
     {
       "key": "B18",
       "name": "Lord Silas",
+      "markOnLeft": true,
       "subject": "English lord",
       "color": "Red",
       "emblem": "Moon",
