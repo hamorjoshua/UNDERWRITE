@@ -1,34 +1,34 @@
 {
   "traits": {
     "Red": {
-      "label": "Change",
-      "people": "short-changers",
-      "one": "a short-changer",
-      "wire": "COUNT YOUR CHANGE STOP THEN COUNT IT AGAIN"
+      "label": "The Lift",
+      "people": "pickpockets",
+      "one": "a pickpocket",
+      "wire": "MIND YOUR POCKETS STOP BOTH OF THEM"
     },
     "Blue": {
-      "label": "Hearts",
-      "people": "sweethearts",
-      "one": "a sweetheart",
-      "wire": "DO NOT MARRY ANYONE FROM THE TRAIN"
+      "label": "The Deal",
+      "people": "cardsharps",
+      "one": "a cardsharp",
+      "wire": "FIVE ACES REPORTED IN THE SALOON"
     },
     "Green": {
-      "label": "Paper",
+      "label": "The Pen",
       "people": "forgers",
       "one": "a forger",
-      "wire": "ALL SIGNATURES DOUBTFUL STOP INCLUDING THIS ONE"
+      "wire": "CHECK ALL SIGNATURES STOP EVEN THIS ONE"
     },
     "Violet": {
       "label": "The Switch",
       "people": "switch artists",
       "one": "a switch artist",
-      "wire": "CHECK VALUABLES AGAINST PHOTOGRAPH"
+      "wire": "COUNTESS REPORTS DIAMONDS TURNING TO GLASS"
     },
     "Gold": {
-      "label": "The Store",
-      "people": "shills",
-      "one": "a shill",
-      "wire": "NEW BANK ON MAIN STREET NOT A BANK"
+      "label": "The Box",
+      "people": "cracksmen",
+      "one": "a cracksman",
+      "wire": "PURSER REPORTS SAFE EMPTY STOP AGAIN"
     },
     "Moon": {
       "label": "Nobles",
@@ -46,24 +46,24 @@
       "label": "Clergy",
       "people": "clergy",
       "one": "a cleric",
-      "wire": "PRIEST IS NOT A PRIEST"
+      "wire": "REVIVAL ON DECK STOP CHECK CREDENTIALS"
     },
     "Star": {
       "label": "Officers",
       "people": "officers",
       "one": "an officer",
-      "wire": "UNIFORM IS RENTED"
+      "wire": "TWO CAPTAINS STOP ONLY ONE BOAT"
     },
     "Key": {
       "label": "Bankers",
       "people": "bankers",
       "one": "a banker",
-      "wire": "BANKER HAS NO BANK"
+      "wire": "BANK PRESIDENT ABOARD STOP BANK MISSING"
     }
   },
   "ability": {
     "Parity": {
-      "name": "Talk over the count",
+      "name": "Draw a crowd",
       "when": "As stall",
       "text": "Cover a hook of equal nerve if you share a pose."
     },
@@ -73,9 +73,9 @@
       "text": "Cover a hook with exactly 1 less nerve, even without a match."
     },
     "Coupon": {
-      "name": "String along",
+      "name": "Hot streak",
       "when": "As hook",
-      "text": "Take $2 extra if this same stall covered you in the last town. Count whoever actually stalled."
+      "text": "Take $2 extra if this same stall covered you at the last landing. Count whoever actually stalled."
     },
     "Reissue": {
       "name": "Slip the cuffs",
@@ -98,19 +98,19 @@
       "text": "A stall of equal nerve from another racket can cover you, even in a different pose."
     },
     "Guild": {
-      "name": "Everyone’s in on it",
+      "name": "Inside job",
       "when": "As stall",
       "text": "Cover a hook in your racket with up to 1 more nerve than you."
     },
     "Margin": {
-      "name": "Short change",
+      "name": "Close shave",
       "when": "As hook",
       "text": "Take $5 extra when your stall has exactly 1 more nerve than you."
     },
     "Shelter": {
       "name": "Burst in",
-      "when": "In town",
-      "text": "From the compartment, cover any exposed hook with less nerve for one town if you’re clear of the wire. Then both return free."
+      "when": "At a landing",
+      "text": "From the cabin, cover any exposed hook with less nerve for one landing if you’re clear of the wire. Then both return free."
     }
   },
   "cards": [
@@ -122,7 +122,8 @@
       "emblem": "Key",
       "value": 4,
       "power": "Margin",
-      "story": "Nella makes the steward count the club car’s cash aloud. Halfway through, she breaks the same ten again.",
+      "stall": "holds a bill to the gaslight and cries, “Counterfeit!”",
+      "hook": "lifts a fat billfold from a dinner jacket.",
       "portrait": [
         0,
         0,
@@ -138,7 +139,8 @@
       "emblem": "Moon",
       "value": 5,
       "power": "Guild",
-      "story": "Orso disputes the exchange rate of a country nobody has heard of. He pays in its coins.",
+      "stall": "toasts the only man aboard who hasn’t bought a round.",
+      "hook": "slips away with a gold timepiece, chain and all.",
       "portrait": [
         0,
         1,
@@ -149,13 +151,13 @@
     {
       "key": "B03",
       "name": "Penny Drops",
-      "markOnLeft": true,
       "subject": "Druggist",
       "color": "Red",
       "emblem": "Leaf",
       "value": 2,
       "power": "Coupon",
-      "story": "Forty years in the trade and Penny still drops the bottles. For a ten-cent tonic she gives change for a five as though it were a one.",
+      "stall": "sends a tray of tonic bottles rolling across the deck.",
+      "hook": "makes off with a silver mesh purse.",
       "portrait": [
         0,
         2,
@@ -171,7 +173,8 @@
       "emblem": "Key",
       "value": 5,
       "power": "Parity",
-      "story": "Kit interrupts the wedding with news of the estate. Could he borrow five dollars against his inheritance?",
+      "stall": "calls in a gambler’s debts in front of his new bride.",
+      "hook": "turns over a fifth ace.",
       "portrait": [
         0,
         0,
@@ -187,7 +190,8 @@
       "emblem": "Star",
       "value": 4,
       "power": "Coupon",
-      "story": "Her love letters are read aloud by mistake. Every port, the same sweetheart, always a little short of the fare.",
+      "stall": "reads out the names of both women booked as Mrs. McGraw.",
+      "hook": "sweeps in the pot with a borrowed flush.",
       "portrait": [
         0,
         1,
@@ -203,7 +207,8 @@
       "emblem": "Crown",
       "value": 7,
       "power": "Shelter",
-      "story": "He announces the end of the world outside the bank. The collection plate has a false bottom.",
+      "stall": "names the hour of Judgment Day and checks the clock.",
+      "hook": "empties a banker’s traveling strongbox.",
       "portrait": [
         0,
         2,
@@ -214,13 +219,13 @@
     {
       "key": "B07",
       "name": "The Red Widow",
-      "markOnLeft": true,
       "subject": "Baroness in mourning",
       "color": "Red",
       "emblem": "Moon",
       "value": 6,
       "power": "Recourse",
-      "story": "She weeps over the funeral bill until the whole car hears. Two passengers give her change for the same note.",
+      "stall": "throws back her veil and gasps, “But I buried you!”",
+      "hook": "leaves with a long string of pearls.",
       "portrait": [
         1,
         0,
@@ -236,7 +241,8 @@
       "emblem": "Key",
       "value": 5,
       "power": "Recourse",
-      "story": "Milo counts out a fortune for a delighted customer, slowly. He takes one deposit and closes for lunch.",
+      "stall": "tosses a fistful of bills into the paddlewheel breeze.",
+      "hook": "comes away with the contents of the cash drawer.",
       "portrait": [
         1,
         1,
@@ -247,12 +253,13 @@
     {
       "key": "B09",
       "name": "Dove",
-      "subject": "Telegraph messenger",
+      "subject": "Ship’s messenger",
       "color": "Violet",
       "emblem": "Star",
       "value": 3,
       "power": "Reissue",
-      "story": "The wrong passenger reads the telegram aloud. Dove hands over one envelope and takes back another.",
+      "stall": "reads a marriage proposal aloud to the wrong table.",
+      "hook": "swaps a packet of bonds for last week’s news.",
       "portrait": [
         1,
         2,
@@ -268,7 +275,8 @@
       "emblem": "Leaf",
       "value": 4,
       "power": "Patron",
-      "story": "The waiting room is under quarantine. Certificates of good health are available for a small sum.",
+      "stall": "hoists a yellow flag and declares the saloon under quarantine.",
+      "hook": "adds a handsome fee to the ship’s medical bill.",
       "portrait": [
         1,
         0,
@@ -284,7 +292,8 @@
       "emblem": "Crown",
       "value": 6,
       "power": "Accord",
-      "story": "Lucan asks everyone to close their eyes. The plate comes back with the same number of coins, all tin.",
+      "stall": "asks the biggest sinner aboard to stand up.",
+      "hook": "trades a tray of silver dollars for tin.",
       "portrait": [
         1,
         1,
@@ -300,7 +309,8 @@
       "emblem": "Crown",
       "value": 8,
       "power": "Guild",
-      "story": "They close the street for his blessing of the new branch. He lets one parishioner in on the investment.",
+      "stall": "announces a wedding and asks for two volunteers.",
+      "hook": "opens a dowager’s jewel case and takes the rubies.",
       "portrait": [
         1,
         2,
@@ -316,7 +326,8 @@
       "emblem": "Leaf",
       "value": 1,
       "power": "Salvage",
-      "story": "Everyone must sign Lark’s petition. The finest signature turns up on a small check.",
+      "stall": "faints at the sight of his first patient.",
+      "hook": "cashes a draft signed by a dead millionaire.",
       "portrait": [
         1,
         0,
@@ -332,7 +343,8 @@
       "emblem": "Star",
       "value": 6,
       "power": "Margin",
-      "story": "Isola says goodbye at the top of her voice. She says it again to someone else, who pays for the ring.",
+      "stall": "orders a lifeboat drill in the middle of supper.",
+      "hook": "deals herself four kings.",
       "portrait": [
         1,
         1,
@@ -348,7 +360,8 @@
       "emblem": "Crown",
       "value": 5,
       "power": "Recourse",
-      "story": "The whole platform joins her hymn. Many verses later she writes receipts for an orphanage with no address.",
+      "stall": "leads the upper deck in the longest hymn on record.",
+      "hook": "adds a generous bequest to a passenger’s will.",
       "portrait": [
         1,
         2,
@@ -364,7 +377,8 @@
       "emblem": "Star",
       "value": 7,
       "power": "Shelter",
-      "story": "Vesper orders the building cleared. He carries the valuables to safety and brings back the cases.",
+      "stall": "leads a bucket brigade straight through the ballroom.",
+      "hook": "leaves a paste diamond in a velvet case.",
       "portrait": [
         2,
         0,
@@ -375,13 +389,13 @@
     {
       "key": "B17",
       "name": "Aunt Cherry",
-      "markOnLeft": true,
       "subject": "Savings club treasurer",
       "color": "Red",
       "emblem": "Key",
       "value": 3,
       "power": "Margin",
-      "story": "Her purse tips a shower of pennies across the card table. While the members gather them up, she collects their dues.",
+      "stall": "spills a purse of pennies across the card table.",
+      "hook": "hides a bundle of banknotes behind her back.",
       "portrait": [
         2,
         1,
@@ -392,13 +406,13 @@
     {
       "key": "B18",
       "name": "Lord Silas",
-      "markOnLeft": true,
       "subject": "English lord",
       "color": "Red",
       "emblem": "Moon",
       "value": 8,
       "power": "Patron",
-      "story": "Everyone present has lost his luggage. The most sympathetic lends him his fare home.",
+      "stall": "challenges a stranger to a duel before breakfast.",
+      "hook": "hides a gold cigar case under yesterday’s newspaper.",
       "portrait": [
         2,
         2,
@@ -414,7 +428,8 @@
       "emblem": "Leaf",
       "value": 2,
       "power": "Reissue",
-      "story": "Mina takes a stranger’s pulse and looks worried. She sees a bachelor through a long cold, by the week.",
+      "stall": "takes the dealer’s pulse and calls for a priest.",
+      "hook": "slides a stack of chips onto the winning number.",
       "portrait": [
         2,
         0,
@@ -430,7 +445,8 @@
       "emblem": "Star",
       "value": 7,
       "power": "Guild",
-      "story": "Jo comes home a day early and kicks in a hotel door. For seven dollars he forgives everything.",
+      "stall": "salutes a riverboat that sank ten years ago.",
+      "hook": "turns a pair of deuces into four of a kind.",
       "portrait": [
         2,
         1,
@@ -446,7 +462,8 @@
       "emblem": "Leaf",
       "value": 5,
       "power": "Parity",
-      "story": "Drops for every eye in the room. She gets the contract signed while nobody can read it.",
+      "stall": "insists the pilot can’t see past the bow.",
+      "hook": "adds a zero to the freight ledger.",
       "portrait": [
         2,
         2,
@@ -462,7 +479,8 @@
       "emblem": "Key",
       "value": 9,
       "power": "Patron",
-      "story": "His bank rents its lobby by the hour. He turns an investor down until the man begs.",
+      "stall": "announces a run on his own bank.",
+      "hook": "relieves the purser’s safe of a brick of banknotes.",
       "portrait": [
         2,
         0,
@@ -473,12 +491,13 @@
     {
       "key": "B23",
       "name": "Zora",
-      "subject": "Conductor",
+      "subject": "Deck officer",
       "color": "Violet",
       "emblem": "Star",
       "value": 5,
       "power": "Accord",
-      "story": "Zora tells a full carriage it’s on the wrong train. She punches the tickets and hands back cheaper ones.",
+      "stall": "shouts that the captain is still on the dock.",
+      "hook": "exchanges a first-class ticket for a deck pass.",
       "portrait": [
         2,
         1,
@@ -494,7 +513,8 @@
       "emblem": "Crown",
       "value": 4,
       "power": "Coupon",
-      "story": "Marcel mimes an emergency. He breaks his vow of silence just once, to pass on a stock tip.",
+      "stall": "breaks a twenty-year silence to shout “Alligator!”",
+      "hook": "carries off the silver from a locked steamer trunk.",
       "portrait": [
         2,
         2,
@@ -510,7 +530,8 @@
       "emblem": "Moon",
       "value": 4,
       "power": "Margin",
-      "story": "Sable begs strangers to hide her. She returns a ticket for more than she paid for it.",
+      "stall": "rushes at a stranger with open arms and a cry of “Darling!”",
+      "hook": "pins a stolen emerald to her ermine.",
       "portrait": [
         3,
         0,
@@ -526,7 +547,8 @@
       "emblem": "Star",
       "value": 6,
       "power": "Guild",
-      "story": "Rose opens every bag on the platform. There’s a new duty on hats.",
+      "stall": "demands that every lady aboard declare her hat.",
+      "hook": "stamps a fresh cargo claim for a load of imaginary silk.",
       "portrait": [
         3,
         1,
@@ -542,7 +564,8 @@
       "emblem": "Key",
       "value": 3,
       "power": "Reissue",
-      "story": "Colm bites each coin and declares it false. He takes away the false ones, which were real.",
+      "stall": "bites a coin and spits out a tooth.",
+      "hook": "exchanges a gold eagle for a brass token.",
       "portrait": [
         3,
         2,
@@ -558,7 +581,8 @@
       "emblem": "Moon",
       "value": 8,
       "power": "Shelter",
-      "story": "Madam Pearl forbids the match. For a suitable sum she will permit it.",
+      "stall": "hits a high C from the middle of the dining table.",
+      "hook": "wins the pot with an ace still up her sleeve.",
       "portrait": [
         3,
         0,
@@ -574,7 +598,8 @@
       "emblem": "Crown",
       "value": 1,
       "power": "Salvage",
-      "story": "He shows lantern slides of a country missing from every map. Shares in its chapel are selling fast.",
+      "stall": "projects a whale on the saloon wall with a magic lantern.",
+      "hook": "empties a lockbox of gold sovereigns.",
       "portrait": [
         3,
         1,
@@ -590,7 +615,8 @@
       "emblem": "Leaf",
       "value": 5,
       "power": "Coupon",
-      "story": "Free extractions, with screams. Jack trades gold teeth for brass.",
+      "stall": "offers a free extraction and produces a pair of fireplace tongs.",
+      "hook": "swaps a gold bridge for a handsome imitation.",
       "portrait": [
         3,
         2,
@@ -606,7 +632,8 @@
       "emblem": "Leaf",
       "value": 7,
       "power": "Accord",
-      "story": "She unveils a model of the new wing. A fourth donor buys the right to name the very same ward.",
+      "stall": "unveils a model hospital complete with live mice.",
+      "hook": "signs a building contract in the mayor’s name.",
       "portrait": [
         3,
         0,
@@ -622,7 +649,8 @@
       "emblem": "Moon",
       "value": 5,
       "power": "Parity",
-      "story": "He tells the whole carriage to look away. He tips the waiter from a note he hasn’t handed over.",
+      "stall": "chases a monkey wearing his best silk hat.",
+      "hook": "slides a silver snuffbox off the bar.",
       "portrait": [
         3,
         1,
@@ -634,7 +662,7 @@
   "rosters": [
     {
       "key": "B-1",
-      "title": "The Nickel Special",
+      "title": "Silver Queen",
       "premise": "Check the first wire before you put a play together.",
       "cards": [
         "B01",
@@ -663,7 +691,7 @@
     },
     {
       "key": "B-2",
-      "title": "The Grand Tour",
+      "title": "Belle of Natchez",
       "premise": "Check the first wire before you put a play together.",
       "cards": [
         "B01",
@@ -692,7 +720,7 @@
     },
     {
       "key": "B-3",
-      "title": "The Bankers’ Limited",
+      "title": "Golden Eagle",
       "premise": "Check the first wire before you put a play together.",
       "cards": [
         "B01",
@@ -721,7 +749,7 @@
     },
     {
       "key": "B-4",
-      "title": "The Switchback",
+      "title": "Twice Around",
       "premise": "Check the first wire before you put a play together.",
       "cards": [
         "B02",
@@ -750,7 +778,7 @@
     },
     {
       "key": "B-5",
-      "title": "The Sunday Excursion",
+      "title": "Sunday Best",
       "premise": "Check the first wire before you put a play together.",
       "cards": [
         "B02",
@@ -779,7 +807,7 @@
     },
     {
       "key": "B-6",
-      "title": "The Sanatorium Line",
+      "title": "Magnolia",
       "premise": "Check the first wire before you put a play together.",
       "cards": [
         "B05",
@@ -808,7 +836,7 @@
     },
     {
       "key": "B-7",
-      "title": "The Troop Train",
+      "title": "Admiral Porter",
       "premise": "Check the first wire before you put a play together.",
       "cards": [
         "B03",
@@ -837,7 +865,7 @@
     },
     {
       "key": "B-8",
-      "title": "The Boomtown Flyer",
+      "title": "Delta Star",
       "premise": "Check the first wire before you put a play together.",
       "cards": [
         "B01",

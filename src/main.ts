@@ -2,7 +2,7 @@ import { start } from './frame/start.ts'
 import './style.css'
 import { inscription, powers, presets, type Power } from './cards.ts'
 import { deals } from './deals.ts'
-import { billFor, cast, orders, person, printing, setID, setName, title } from './print.ts'
+import { billFor, cast, landings, orders, person, playStory, printing, setID, setName, title } from './print.ts'
 import { icon } from './icons.ts'
 import { directory, image, legend, sample, type Role } from './faces.ts'
 import * as stage from './stage.ts'
@@ -131,24 +131,33 @@ function illustrations(ids: number[], role?: Role) {
   return '<div class="cameos">' + ids.map((id) => image(person(table.deck[id]!), role)).join('') + '</div>'
 }
 function headliners(roster: ReturnType<typeof billFor>) {
-  const ids = 'leads' in roster
-    ? roster.leads.map((key) => table.deck.findIndex((c) => c.printKey === key))
-    : [0, 1]
-  return illustrations(ids)
+  if (!('leads' in roster)) return illustrations([0, 1])
+  const stall = table.deck.find((c) => c.printKey === roster.decoy)!
+  const hook = table.deck.find((c) => c !== stall && roster.leads.includes(c.printKey!))!
+  return (
+    '<div class="cameos">' + image(person(stall), 'Decoy') + image(person(hook), 'Worker') +
+    '</div><p class="play-story">' + playStory(stall, hook) + '</p>'
+  )
 }
+const steamer = '<img class="steamer" src="./art/canopy.webp" alt="A Mississippi paddle steamer in the moonlight">'
 function playbill() {
   const roster = rosterOf(game.mode)
   if (!roster) return
+  const paid = current().auditsPaid
+  const route = landings.map((port, i) =>
+    `<li${i === paid ? ' aria-current="step"' : ''}>${port}</li>`
+  ).join('')
   show(
     roster.title,
     '<div class="playbill">' +
-      headliners(roster) +
+      steamer +
       '<h3>' +
       title +
       '</h3><p>' +
       story.premise +
-      '</p>' +
-      tag('This trip') +
+      '</p><ol class="landings" aria-label="Landings downriver">' + route + '</ol>' +
+      tag('A play aboard the ' + roster.title) +
+      headliners(roster) +
       '<p>' +
       roster.premise +
       '</p></div>'
@@ -157,7 +166,7 @@ function playbill() {
 function openingCard(roster: ReturnType<typeof billFor>) {
   return (
     '<div class="invitation">' +
-    headliners(roster) +
+    steamer +
     '<div><strong>' +
     story.opening +
     '</strong> <span>' +

@@ -2,27 +2,27 @@ import type { Table } from './cards.ts'
 import { companies } from './companies.ts'
 import { bellChange, forecast, recruitment, talentMarks } from './forecast.ts'
 import { bears, quote, reserveQuote, type State, type Move } from './game.ts'
-import { image, face, detail, nameOf, wording, type Role } from './faces.ts'
+import { image, face, detail, nameOf, roleLine, wording, type Role } from './faces.ts'
 import { icon, traitIcon } from './icons.ts'
-import { trait, person, restriction, description } from './print.ts'
+import { landings, trait, person, playStory, restriction, description } from './print.ts'
 import { choose, commit, tag, hint, row, zone, type Scene } from './pieces.ts'
 
 export const units = 'The nut'
 const dollars = (amount: number) => '$' + amount
 export const turn = (s: State) =>
-  `Pick ${s.picks + Number(s.stage === 'market')}/12 · Town ${Math.min(4, s.auditsPaid + Number(s.stage !== 'statement'))}/4`
+  `Pick ${s.picks + Number(s.stage === 'market')}/12 · Port ${Math.min(4, s.auditsPaid + Number(s.stage !== 'statement'))}/4`
 export const rewardLabel = (t: Table, id: number) => `Gaff · Berth ${id + 1} · ${nameOf(t.deck[id]!)}`
 export const opening = (t: Table) =>
-  `Wired ahead · ${trait(t.audits[0]!)}. ${restriction(t.audits[0]!)} ${nameOf(t.deck[0]!)} is free in the compartment.`
+  `Wired ahead · ${trait(t.audits[0]!)}. ${restriction(t.audits[0]!)} ${nameOf(t.deck[0]!)} is free in the cabin.`
 export const ending = (t: Table, s: State) =>
   `The outfit took $${s.payout} of $${t.target}. ${s.defaults.length} pinched, ${s.retired.length} gone for good.`
 export function rules() {
   return [
-    'The nut is what you owe your backer. Make it by the fourth town. Each pick, recruit one grifter from the club car. Tap a portrait to preview plays and read talents. Gold outlines mark partners, dashed ones mark ringers. Choose View to flip a card.',
-    'Then set up a play, book a ringer or have a hook skip town. A stall draws attention while a hook takes the money. The stall usually needs more nerve than the hook and must share their racket or pose. Tap a free grifter or movable stall to see plays. Moving a stall exposes the old hook.',
-    'Every third pick you reach a town. The next two wires are posted on the train. Anyone who fits the current wire can still work as a hook but cannot stall there. Cover exposed hooks or let them be pinched. New plays lock during repairs. Each covered hook takes their nerve in dollars plus any bonus. The stall earns nothing. Plays stay together unless a talent says otherwise.',
-    'Book a free ringer who’s clear of the wire for a threatened play. Match the hook’s racket or pose, or have at least as much nerve. All three lock until payment. The ringer stalls for one town, then the original play resumes.',
-    'A hook without a ringer can skip town. Collect their nerve in dollars now and lose them for good. Before your main move you may use one fix. Cut a hook loose for $0 to free their stall, or have a free grifter take the fall for someone pinched. They need at least as much nerve as the person they free. Some talents give other ways out.',
+    'The nut is what you owe your backer. Make it by New Orleans. Each pick, recruit one grifter from the grand saloon. Tap a portrait to preview plays and read talents. Gold outlines mark partners, dashed ones mark ringers. Choose View to flip a card.',
+    'Then set up a play, book a ringer or have a hook go ashore. A stall draws attention while a hook takes the money. The stall usually needs more nerve than the hook and must share their racket or pose. Tap a free grifter or movable stall to see plays. Moving a stall exposes the old hook.',
+    'Every third pick you land at the next port. Read the two wires posted on deck. Anyone who fits the current wire can still work as a hook but cannot stall there. Cover exposed hooks or let them be pinched. New plays lock during repairs. Each covered hook takes their nerve in dollars plus any bonus. The stall earns nothing. Plays stay together unless a talent says otherwise.',
+    'Book a free ringer who’s clear of the wire for a threatened play. Match the hook’s racket or pose, or have at least as much nerve. All three lock until payment. The ringer stalls for one landing, then the original play resumes.',
+    'A hook without a ringer can go ashore. Collect their nerve in dollars now and lose them for good. Before your main move you may use one fix. Cut a hook loose for $0 to free their stall, or have a free grifter take the fall for someone pinched. They need at least as much nerve as the person they free. Some talents give other ways out.',
   ]
 }
 export function explain(t: Table, s: State, m: Move): string {
@@ -31,19 +31,19 @@ export function explain(t: Table, s: State, m: Move): string {
     case 'buy':
       return 'Recruit ' + n(m[1])
     case 'standby':
-      return `Book ${n(m[2])} for ${n(m[1])} · $${reserveQuote(t, s, m[1], m[2])} in town`
+      return `Book ${n(m[2])} for ${n(m[1])} · $${reserveQuote(t, s, m[1], m[2])} at the landing`
     case 'secure':
       return `${n(m[2])} stalls for ${n(m[1])}`
     case 'cover':
       return `${n(m[2])} now covers ${n(m[1])}`
     case 'bridge':
-      return `${n(m[2])} covers ${n(m[1])} for one town`
+      return `${n(m[2])} covers ${n(m[1])} for one landing`
     case 'default':
       return `${n(m[1])} is pinched · no more takes until freed`
     case 'release':
       return `Cut ${n(m[1])} loose for $0 · ${n(s.bonds[m[1]]!)} is free`
     case 'settle':
-      return `${n(m[1])} skips town for good with ${dollars(t.deck[m[1]]!.value)}`
+      return `${n(m[1])} goes ashore for good with ${dollars(t.deck[m[1]]!.value)}`
     case 'reissue':
       return n(m[1]) + ' slips the cuffs'
     case 'redeem':
@@ -51,7 +51,7 @@ export function explain(t: Table, s: State, m: Move): string {
     case 'salvage':
       return `${n(m[2])} leaves for good to free ${n(m[1])} · $0`
     case 'next':
-      return 'Back on the train'
+      return 'Cast off'
     case 'hold':
       return 'Sit tight · no play, ringer or getaway available'
     case 'reserve':
@@ -119,9 +119,9 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
     s.stage === 'audit' ? 'Now' : !remaining ? 'This pick' : remaining === 1 ? '1 pick' : remaining + ' picks'
   const warnings = risk
     ? `<div class="warnings">
-       <div><span>Wired ahead</span><b>${traitIcon(risk)} ${trait(risk)}</b></div>
+       <div><span>Wire to ${landings[s.auditsPaid]}</span><b>${traitIcon(risk)} ${trait(risk)}</b></div>
        <div><span>Wire after that</span><b>${later ? traitIcon(later) + ' ' + trait(later) : 'None'}</b></div>
-       <div><span>Until town</span><b>${icon('Bell')}${countdown}</b></div>
+       <div><span>Until landing</span><b>${icon('Bell')}${countdown}</b></div>
        </div>
        <div class="telegram"><span>${description(risk).wire}</span></div>`
     : ''
@@ -130,7 +130,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
     risk && rows.length
       ? choose(
           selection === 'forecast' ? '' : 'forecast',
-          `<span>Town ${bell}</span>
+          `<span>Port ${bell}</span>
          <span>Covered <strong>$${billNow.covered}</strong></span>
          <span class="${billNow.risk ? 'unsafe' : ''}">At risk <strong>$${billNow.risk}</strong></span>
          <span>Possible <strong>$${billNow.potential}</strong>${icon('Next')}</span>`,
@@ -142,14 +142,14 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
     pledge: 'Set up a play',
     repair: 'A hook has no stall',
     audit: 'The wire got here first',
-    statement: 'Town ' + s.auditsPaid + ' take',
+    statement: landings[s.auditsPaid - 1] + ' · The take',
   }[s.stage]
   const direction = {
-    market: 'Tap a grifter in the club car to preview plays.',
+    market: 'Tap a grifter in the grand saloon to preview plays.',
     pledge: 'Tap a grifter to see available moves.',
     repair: 'Cover exposed hooks or let them be pinched.',
     audit: 'Cover exposed hooks. Grifters on the wire lie low.',
-    statement: 'Each take shows who stalled.',
+    statement: 'The stall drew the crowd. The hook took the money.',
   }[s.stage]
   const playbill =
     moves.length === 0
@@ -216,24 +216,25 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
               (s.bonds[ward] !== undefined && s.bonds[ward] !== backer
                 ? hint(n(backer) + ' stood in for ' + n(ward))
                 : '') +
+              '<p class="play-story">' + playStory(card(backer), card(ward)) + '</p>' +
               hint('Mark · ' + companies[card(ward).color].mark +
                 (payment > card(ward).value ? ' · ' + breakdown(ward, payment) : ''))
           )
           .join('') +
-        tag('This town · ' + dollars(s.statement.reduce((a, p) => a + p.payment, 0))) +
+        tag('This landing · ' + dollars(s.statement.reduce((a, p) => a + p.payment, 0))) +
         '</div>'
       : ''
-  const free = others('Compartment', s.purse)
+  const free = others('Cabin', s.purse)
   const rooms =
     others('Pinched', s.defaults) + others('Lying low', s.sidelined) + others('Gone for good', s.retired)
   const pick =
     moves.length && s.stage === 'pledge'
       ? tag(s.adjusted ? 'Fix used' : 'One fix available')
       : ''
-  const upcoming = s.stage !== 'market' && moves.length > 0 ? others('Still in the club car', s.market) : ''
+  const upcoming = s.stage !== 'market' && moves.length > 0 ? others('Still in the grand saloon', s.market) : ''
   const ahead =
     s.stage === 'statement' && risk
-      ? '<section class="next-watch">' + tag('Coming up · Town ' + bell) + warnings + totals + '</section>'
+      ? '<section class="next-watch">' + tag('Next landing · ' + landings[bell - 1]) + warnings + totals + '</section>'
       : ''
   // Without any pairs yet, let the crew sit alongside the recruits on wide screens.
   const split = offers && !bill && !rooms
@@ -241,7 +242,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
     (s.stage === 'statement' ? '' : warnings + totals) +
     `<div class="fairground"><section>${playbill}${offers}${receipts}${ahead}${pick}${split ? '' : free}</section><section>${split ? free : bill}${rooms}${upcoming}</section></div>`
   const bells = t.audits.length - s.auditsPaid
-  const loss = (id: number) => `$${card(id).value} base × ${bells} ${bells === 1 ? 'town' : 'towns'} at stake`
+  const loss = (id: number) => `$${card(id).value} base × ${bells} ${bells === 1 ? 'landing' : 'landings'} at stake`
   // Preserve the exposed worker in the fixed drawer even when the bill is off screen.
   const close = choose('', 'Close', 'link-btn')
   function breakdown(worker: number, amount: number) {
@@ -264,7 +265,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
         ${hint(note + (booking ? '' : alerts([worker, decoy])))}</div><span>${total}</span></li>`
     })
     return (
-      row(tag('Possible plays · ' + entries.length), tag('Outfit in town ' + bell)) +
+      row(tag('Possible plays · ' + entries.length), tag('Outfit at ' + landings[bell - 1])) +
       '<ul class="quotes">' +
       entries.join('') +
       '</ul>'
@@ -287,7 +288,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
         const label = threat(decoy)
           ? 'At risk'
           : m[0] === 'bridge'
-            ? 'One town'
+            ? 'One landing'
             : exposed
               ? 'Moves cover'
               : 'Covered'
@@ -305,7 +306,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
         return commit(
           moves,
           m,
-          kind('One town') + explain(t, s, m) + bonus + hint('Original play resumes') + change(),
+          kind('One landing') + explain(t, s, m) + bonus + hint('Original play resumes') + change(),
           'temporary'
         )
       }
@@ -336,8 +337,16 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
   }
   let dock = ''
   const selectedCard = selected >= 0 && card(selected) ? detail(card(selected), roleOf(s, selected), true) : ''
-  const story =
-    selected >= 0 && card(selected) ? '<p class="story">' + person(card(selected)).story + '</p>' : ''
+  function sceneText(id: number) {
+    if (!card(id)) return ''
+    const pair = rows.find(({ ward, backer, sub }) => id === ward || id === (sub ?? backer))
+    if (pair && !pair.trouble) {
+      return '<p class="story">' + playStory(card(pair.sub ?? pair.backer!), card(pair.ward)) + '</p>'
+    }
+    const m = person(card(id))
+    return `<p class="story"><b>Stall</b> ${roleLine(m, 'Decoy')} <b>Hook</b> ${roleLine(m, 'Worker')}</p>`
+  }
+  const story = sceneText(selected)
   if (focus !== undefined) {
     const tabs =
       gaps.length > 1
@@ -377,7 +386,7 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
         const amount = booked ? reserveQuote(t, s, selected, context) : quote(t, s, selected, context)
         const standIn = booked || s.returning[selected] !== undefined
         gain = hint(
-          n(context) + (standIn ? ' stands in' : ' covers') + ' · ' + dollars(amount) + ' in town'
+          n(context) + (standIn ? ' stands in' : ' covers') + ' · ' + dollars(amount) + ' at the landing'
         )
       }
     }
@@ -403,9 +412,9 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
   }
   if (totals && selection === 'forecast') {
     dock =
-      row(tag('Town ' + bell + ' · projected take'), close) +
+      row(tag(landings[bell - 1] + ' · projected take'), close) +
       hint(
-        'Covered plays pay in town. Possible includes the current value of threatened plays. A new stall can affect the bonus.'
+        'Covered plays pay at the landing. Possible includes the current value of threatened plays. A new stall can affect the bonus.'
       ) +
       '<ul class="quotes">' +
       rows

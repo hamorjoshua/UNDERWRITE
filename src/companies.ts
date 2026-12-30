@@ -2,29 +2,29 @@ import type { Card, Clause, Color, Power } from './cards.ts'
 
 export const companies: Record<Color, { name: string; style: string; mark: string }> = {
   Red: {
-    name: 'Change',
-    mark: 'shop clerk',
-    style: 'Count the difference. A stall with just 1 more nerve can turn a small sale into a big take.',
+    name: 'The Lift',
+    mark: 'first-class passenger',
+    style: 'The pickpockets work the promenade. Look for a stall with just 1 more nerve to earn a Close shave bonus.',
   },
   Blue: {
-    name: 'Hearts',
-    mark: 'widower',
-    style: 'Keep a sweetheart close for repeat takings, or keep one free to burst in at the right moment.',
+    name: 'The Deal',
+    mark: 'gambler',
+    style: 'Cardsharps like a familiar table. Keep a play together for a Hot streak, or keep a partner free to burst in.',
   },
   Green: {
-    name: 'Paper',
-    mark: 'bank teller',
-    style: 'Forgers can write a pardon or pass off a less daring partner with false papers.',
+    name: 'The Pen',
+    mark: 'shipping agent',
+    style: 'The forgers can turn a bill of lading into a fortune. Their false papers and pardons keep partners out of trouble.',
   },
   Gold: {
-    name: 'The Store',
-    mark: 'investor',
-    style: 'Even the customers are shills. The clergy can stall for anyone in the racket.',
+    name: 'The Box',
+    mark: 'cabin passenger',
+    style: 'Between the purser’s safe and the staterooms, the cracksmen have plenty to do. Their clergy can stall for anyone in the racket.',
   },
   Violet: {
     name: 'The Switch',
-    mark: 'jeweler',
-    style: 'Officers slip the cuffs once. The others can work behind a rival of equal nerve.',
+    mark: 'collector',
+    style: 'The switch artists leave you with a convincing copy. Officers slip the cuffs once. The others can work behind a rival of equal nerve.',
   },
 }
 
@@ -48,7 +48,7 @@ export const roles: Record<string, Role> = {
     pays: ({ backer }) => (backer.emblem === 'Leaf' ? 3 : 0),
   }),
   C07: role(6, 'Margin', {
-    text: 'The Widow can work behind any noble from Change, even one with less nerve.',
+    text: 'The Widow can work behind any noble from the Lift, even one with less nerve.',
     accepts: ({ backer }) => backer.color === 'Red' && backer.emblem === 'Moon',
   }),
   C17: role(3, 'Patron', {
@@ -64,7 +64,7 @@ export const roles: Record<string, Role> = {
     covers: ({ ward }) => ward.emblem === 'Key' && ward.value <= 5,
   }),
   C32: role(7, 'Parity', {
-    text: 'The Whistler can also stall for any hook from Paper.',
+    text: 'The Whistler can also stall for any hook from the Pen.',
     covers: ({ ward }) => ward.color === 'Green',
   }),
 
@@ -73,7 +73,7 @@ export const roles: Record<string, Role> = {
     backs: ({ ward }) => (ward.value === 4 ? 3 : 0),
   }),
   C05: role(4, 'Coupon', {
-    text: 'Inés takes $2 extra with an officer as her stall, even in the first town.',
+    text: 'Inés takes $2 extra with an officer as her stall, even at the first landing.',
     pays: ({ backer }) => (backer.emblem === 'Star' ? 2 : 0),
   }),
   C14: role(6, 'Coupon', {
@@ -82,7 +82,7 @@ export const roles: Record<string, Role> = {
     pays: ({ backer }) => (backer.value === 7 ? 2 : 0),
   }),
   C19: role(2, 'Coupon', {
-    text: 'Mina takes $5 extra with a stall from Hearts, even in the first town.',
+    text: 'Mina takes $5 extra with a stall from the Deal, even at the first landing.',
     pays: ({ backer }) => (backer.color === 'Blue' ? 5 : 0),
   }),
   C20: role(7, 'Shelter', {
@@ -99,7 +99,7 @@ export const roles: Record<string, Role> = {
     pays: ({ backer }) => (backer.value <= 5 ? 4 : 0),
   }),
   C13: role(1, 'Salvage', {
-    text: 'Lark takes $5 extra with a stall from Paper.',
+    text: 'Lark takes $5 extra with a stall from the Pen.',
     pays: ({ backer }) => (backer.color === 'Green' ? 5 : 0),
   }),
   C15: role(5, 'Recourse', {
@@ -128,7 +128,7 @@ export const roles: Record<string, Role> = {
     pays: ({ backer }) => (backer.value >= 7 ? 3 : 0),
   }),
   C12: role(8, 'Guild', {
-    text: 'Bishop Rook adds $2 to the take when stalling for a hook from the Store.',
+    text: 'Bishop Rook adds $2 to the take when stalling for a hook from the Box.',
     backs: ({ ward }) => (ward.color === 'Gold' ? 2 : 0),
   }),
   C22: role(9, 'Patron', {
@@ -140,7 +140,7 @@ export const roles: Record<string, Role> = {
     covers: ({ ward }) => ward.emblem === 'Crown',
   }),
   C29: role(3, 'Patron', {
-    text: 'As hook, Saint Nobody takes $3 extra with a stall from the Store.',
+    text: 'As hook, Saint Nobody takes $3 extra with a stall from the Box.',
     pays: ({ backer }) => (backer.color === 'Gold' ? 3 : 0),
   }),
 
@@ -189,7 +189,7 @@ export const shared: Partial<Record<Power, Clause & { when: string }>> = {
     covers: ({ ward, backer }) => backer.color === ward.color,
   },
   Reissue: {
-    when: 'In town or pinched',
+    when: 'At a landing or pinched',
     text: 'Take $2 extra as a hook if you fit the wire. Once a trip, use your fix to walk free.',
     reissue: true,
     pays: ({ ward, risk }) => (ward.color === risk || ward.emblem === risk ? 2 : 0),
@@ -201,8 +201,8 @@ export const shared: Partial<Record<Power, Clause & { when: string }>> = {
     accepts: ({ ward, backer }) => ward.color === backer.color || ward.emblem === backer.emblem,
   },
   Shelter: {
-    when: 'In town',
-    text: 'Add $4 when you step in as a ringer or replacement. From the compartment you can cover any hook with less nerve for one town. Then both return free.',
+    when: 'At a landing',
+    text: 'Add $4 when you step in as a ringer or replacement. From the cabin you can cover any hook with less nerve for one landing. Then both return free.',
     emergency: true,
     backs: ({ repaired }) => (repaired ? 4 : 0),
   },

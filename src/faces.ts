@@ -39,7 +39,12 @@ export function wording(c: Card, marks?: TalentMark[]) {
 
 export type Role = 'Decoy' | 'Worker'
 
-// The club car shows the stall side of each card. Both sheets use the
+export function roleLine(m: Member, role: Role) {
+  const line = role === 'Decoy' ? m.stall : m.hook
+  return line.charAt(0).toUpperCase() + line.slice(1)
+}
+
+// The grand saloon shows the stall side of each card. Both sheets use the
 // same coordinates, including for grifters from the first print.
 export function image(m: Member, role?: Role) {
   const [sheet, x, y, n] = m.portrait as [number, number, number, number]
@@ -84,7 +89,7 @@ export function face(
     (track ? 'data-piece="c' + c.id + '"' : '') +
     (role ? ' data-role="' + role + '"' : '') +
     '>' +
-    `<span class="picture${m.markOnLeft ? ' mark-left' : ''}">` +
+    '<span class="picture">' +
     image(m, role) +
     '<b class="denom">' +
     c.value +
@@ -101,17 +106,21 @@ export function face(
     '</span>' +
     '<span class="power">' +
     print[c.power!].name +
-    '</span></span></span>'
+    '</span>' +
+    (role && !track && style === 'sample' ? `<span class="role-line">${roleLine(m, role)}</span>` : '') +
+    '</span></span>'
   )
 }
 // Inspection flips only the example in the drawer's viewer or biography.
 // The table always reflects the job assigned by the game.
 export function sample(c: Card, role: Role = 'Decoy') {
+  const m = person(c)
   const sides = (['Decoy', 'Worker'] as const)
     .map((side) => face(c, 'sample', { role: side, track: false }))
     .join('')
   return btn(
-    '<span class="sides" aria-hidden="true">' + sides + '</span>' +
+    `<span class="live">${m.name}. Stall. ${roleLine(m, 'Decoy')} Hook. ${roleLine(m, 'Worker')}</span>` +
+      '<span class="sides" aria-hidden="true">' + sides + '</span>' +
       '<span class="flip-label">Flip to <span class="to-worker">Hook</span><span class="to-decoy">Stall</span></span>',
     'flip',
     '',
@@ -155,9 +164,6 @@ function biography(m: Member) {
     tag(m.key + ' · ' + m.subject + ' · ' + description(m.color).one) +
     sample(c) +
     wording(c) +
-    '<p><i>' +
-    m.story +
-    '</i></p>' +
     '</div></details>'
   )
 }

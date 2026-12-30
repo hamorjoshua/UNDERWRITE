@@ -6,7 +6,7 @@ export default defineConfig({
     frame({
       name: 'Ahead of the Wire',
       shortName: 'Ahead of the Wire',
-      description: 'Recruit grifters on a night train. Set up plays and make the nut by the fourth town.',
+      description: 'Run a crew of grifters aboard an 1885 Mississippi steamboat. Make the nut by New Orleans.',
       bar: '#162849',
       paper: '#fff6e1',
     }),

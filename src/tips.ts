@@ -2,7 +2,7 @@ import type { Table } from './cards.ts'
 import { nameOf } from './faces.ts'
 import { forecast, recruitment } from './forecast.ts'
 import { bears, quote, type State, type Move } from './game.ts'
-import { trait, restriction, description } from './print.ts'
+import { trait, restriction, description, landings } from './print.ts'
 import type { Tip } from './tour.ts'
 
 const dollars = (n: number) => '$' + n
@@ -24,7 +24,7 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
     add(
       'end',
       '.result h2',
-      'End of the line',
+      'Last landing',
       `Your outfit took ${dollars(s.payout)}. The nut was $${t.target}. Open Log to see how each pick changed your total.`,
       false
     )
@@ -77,7 +77,7 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
         'book',
         action(booking),
         'Book a ringer',
-        `${name(booking[2])} can cover ${name(booking[1])} for one town. Booking locks all three grifters until payment, then the original play resumes.`
+        `${name(booking[2])} can cover ${name(booking[1])} for one landing. Booking locks all three grifters until payment, then the original play resumes.`
       )
     }
     if (job?.[0] === 'secure') {
@@ -91,7 +91,7 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
         `${name(decoy)} would stall for ${name(worker)}. ${
           danger
             ? `This stall fits the wire, so ${amount} would be at risk.`
-            : `This play could bring in ${amount} in town.`
+            : `This play could bring in ${amount} at the landing.`
         } Tap the offer to set up the play.`
       )
     }
@@ -99,8 +99,8 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
       add(
         'turn-in',
         action(turnIn),
-        'Skip town',
-        `Have ${name(selected)} skip town for ${dollars(card(selected).value)} now. You lose this hook for good and their stall goes free.`,
+        'Go ashore',
+        `Have ${name(selected)} go ashore for ${dollars(card(selected).value)} now. You lose this hook for good and their stall goes free.`,
         !booking && !job
       )
     if (!steps.length)
@@ -118,8 +118,8 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
     add(
       'paid',
       '.bill-head h2',
-      `Town ${s.auditsPaid} paid ${dollars(paid)}`,
-      `You have $${s.payout} of $${t.target}. Plays can pay again. Read the next wire before you get back on the train.`
+      `${landings[s.auditsPaid - 1]} paid ${dollars(paid)}`,
+      `You have $${s.payout} of $${t.target}. Plays can pay again. Read the next wire before you cast off.`
     )
     return steps
   }
@@ -127,7 +127,7 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
     'goal',
     '.tally',
     'Make the nut',
-    `You owe your backer ${dollars(t.target)} by the fourth town. The stall draws attention. The hook takes the money. You reach a town every three picks.`,
+    `You owe your backer ${dollars(t.target)} by New Orleans. The stall draws attention. The hook takes the money. You land every three picks.`,
     s.picks === 0
   )
   if (s.stage === 'market') {
@@ -178,7 +178,7 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
         'sell',
         portrait(sell[1]),
         'No new play fits',
-        `Tap ${name(sell[1])} to see the take for skipping town. ` +
+        `Tap ${name(sell[1])} to see the take for going ashore. ` +
           (s.adjusted ? 'Your fix is spent.' : 'You can make one fix first.')
       )
     } else if (hold) {
@@ -186,7 +186,7 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
         'hold',
         action(hold),
         'Sit tight',
-        'No play, ringer or getaway is available. Sit tight to move on. Free grifters stay in the compartment.'
+        'No play, ringer or getaway is available. Sit tight to move on. Free grifters stay in the cabin.'
       )
     }
   }

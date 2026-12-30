@@ -243,11 +243,6 @@
     0 0 0 1px #38250c,
     0 1px 2px #38250c55;
 }
-/* Keep the nerve value opposite the passenger's outstretched hand. */
-.mark-left .denom {
-  left: auto;
-  right: 2px;
-}
 .badge {
   position: absolute;
   right: 1px;
@@ -789,21 +784,45 @@
   font-size: clamp(13px, 3.6vw, 15px);
 }
 
-/* Keep the tabletop clear for the action, even with a second talent. */
+/* Small cards share a strip for nerve, talent marks and the optional gaff. */
+:is(.tile, .partner, .strip) .picture {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  background: var(--deep);
+  padding-bottom: 2px;
+}
+:is(.tile, .partner, .strip) .picture .portrait {
+  grid-column: 1 / -1;
+  margin-bottom: -7px;
+}
+:is(.tile, .partner, .strip) :is(.denom, .insignia, .badge) {
+  position: relative;
+  inset: auto;
+}
+:is(.tile, .partner, .strip) .denom {
+  margin-inline: 2px 1px;
+}
+.tile .denom {
+  min-width: 20px !important;
+  font-size: 16px;
+  padding: 1px;
+}
 .insignia {
-  position: absolute;
-  top: 2px;
-  right: 2px;
+  grid-column: 2;
   display: flex;
+  justify-content: flex-end;
   gap: 1px;
+  margin-right: 2px;
 }
-.tile .badge,
-.Red .badge {
+.tile .badge {
+  grid-column: 3;
+  width: 15px;
+  margin-right: 1px;
+}
+.sample .badge {
+  left: 2px;
   right: auto;
-  left: 1px;
-}
-.tile .insignia {
-  flex-direction: column;
 }
 .insignia > span {
   width: 20px;
@@ -832,30 +851,14 @@
   scroll-padding-top: 6px;
 }
 
-.partner .insignia,
-.strip .insignia {
-  top: 1px;
-  right: 1px;
-  max-width: calc(100% - 2px);
-}
 .partner .insignia > span,
 .strip .insignia > span {
   width: 17px;
 }
 :is(.partner, .strip) .badge {
-  width: min(16px, 32%);
-}
-:is(.partner, .strip):not(.Red) .badge {
-  top: auto;
-  bottom: 1px;
-}
-/* Stack the two talents above the exchange on small Change cards. */
-:is(.partner, .strip).Red .insignia:has(+ .badge) {
-  flex-direction: column;
-  width: min(17px, 50% - 12px);
-}
-:is(.partner, .strip).Red .insignia > span {
-  max-width: 100%;
+  grid-column: 3;
+  width: 11px;
+  margin-right: 1px;
 }
 .forecast {
   width: 100%;
@@ -1068,11 +1071,8 @@
   padding: 4px;
   font-size: 26px;
 }
-.sample .mark-left .denom {
-  left: auto;
-  right: 7px;
-}
 .sample .caption {
+  flex: 1;
   padding: 0 0 9px;
   gap: 6px;
   border-radius: 0 0 6px 6px;
@@ -1106,6 +1106,12 @@
   width: 80%;
   font-size: 17px;
   padding-top: 6px;
+}
+.sample .role-line {
+  font: italic 16px/1.2 var(--serif);
+  padding-inline: 10px;
+  color: var(--deep);
+  text-wrap: balance;
 }
 .flip-label {
   display: block;
@@ -1156,6 +1162,7 @@
   width: 31px;
 }
 .role-turn .insignia {
+  position: absolute;
   bottom: 7px;
   right: 7px;
 }

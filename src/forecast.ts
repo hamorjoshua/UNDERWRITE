@@ -73,5 +73,5 @@ export function bellChange(t: Table, s: State, m: Move, before: ReturnType<typeo
   const delta = amount - before.covered
   const change = delta ? ' (' + (delta > 0 ? '+' : '−') + '$' + Math.abs(delta) + ')' : ''
   const risk = next && next.risk !== before.risk ? ' · $' + next.risk + ' at risk' : ''
-  return (paid ? 'Town pays $' : 'Covered $') + amount + change + risk
+  return (paid ? 'Landing pays $' : 'Covered $') + amount + change + risk
 }

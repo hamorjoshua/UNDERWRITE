@@ -7,6 +7,7 @@ import type { Move } from './game.ts'
 
 export const setID = 'bell-2' as const
 export const title = 'Ahead of the Wire'
+export const landings = ['Cairo', 'Memphis', 'Vicksburg', 'New Orleans'] as const
 export const setName = 'The rogues’ gallery'
 export const print = { ...source.ability }
 for (const power of Object.keys(shared) as Power[]) {
@@ -16,7 +17,7 @@ for (const power of Object.keys(shared) as Power[]) {
 export const printing = (set: Table['set']) => (set === 'bell-1' ? source.ability : print)
 export const description = (t: Trait) => source.traits[t]
 export const trait = (t: Trait) => description(t).label
-export const restriction = (t: Trait) => `No ${description(t).people} can stall in the next town.`
+export const restriction = (t: Trait) => `No ${description(t).people} can stall at the next landing.`
 
 // Both prints share names, portraits and stories. Different keys let
 // both prints live together without changing any saved decisions or gaffs.
@@ -40,8 +41,14 @@ export const orders = rows as FairOrder[]
 export const firstOrders = originalRows as FairOrder[]
 export const bankFor = (set: Table['set']) => (set === 'bell-1' ? firstOrders : orders)
 export const person = (card: Card) => byKey.get(card.printKey!)!
+// Each side supplies just its part of the scene, even when a ringer steps in.
+export function playStory(stall: Card, hook: Card) {
+  const a = person(stall)
+  const b = person(hook)
+  return `${a.name} ${a.stall} ${b.name} ${b.hook}`
+}
 
-// The opening always shows the two principals. Each train features one racket or pose.
+// The two leads start on board. Each steamer features one racket or pose.
 type Program = {
   leads: [string, string]
   decoy: string
@@ -54,14 +61,14 @@ const programs: Program[] = [
     leads: ['C01', 'C25'],
     decoy: 'C25',
     feature: 'Red',
-    premise: 'Sable can stall for Nella. A stall with nerve 5 would set off Nella’s short change.',
-    barred: 'Sable fits the first wire. A safe 5 would set off Nella’s short change instead.',
+    premise: 'Sable can stall for Nella. A stall with nerve 5 would earn Nella another $5.',
+    barred: 'Sable fits the first wire. Find a stall with nerve 5 to earn Nella an extra $5.',
   },
   {
     leads: ['C02', 'C05'],
     decoy: 'C02',
     feature: 'Moon',
-    premise: 'Orso can stall for Inés. Together for a second town, they start to earn more. An officer would pay sooner.',
+    premise: 'Orso and Inés earn extra on their second landing together. An officer pays sooner.',
     barred: 'Orso fits the first wire. An officer could stall for Inés while he lies low.',
   },
   {
@@ -89,7 +96,7 @@ const programs: Program[] = [
     leads: ['C13', 'C31'],
     decoy: 'C13',
     feature: 'Leaf',
-    premise: 'Lark and Dame Sorrel can stall for each other. Which way takes more in the first town?',
+    premise: 'Lark and Dame Sorrel can stall for each other. Which way takes more at the first landing?',
     barred: 'Lark and Dame Sorrel both fit the first wire. After that, either can stall for the other.',
   },
   {
