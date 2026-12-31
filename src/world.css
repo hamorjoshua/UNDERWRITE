@@ -1,4 +1,4 @@
-/* Symbols accompany their printed labels, including in the detail drawer. */
+/* Symbols accompany their printed labels, including on the enlarged card. */
 .sigil {
   display: inline-block;
   width: 1.35em;
@@ -946,46 +946,12 @@
   }
 }
 
-.recruit-choice {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  align-items: center;
-  gap: 8px;
-}
-.recruit-choice .link-btn {
-  padding-inline: 3px;
-}
-.recruit-choice .identity .portrait {
-  flex-basis: 42px;
-}
-.recruit-choice .identity strong {
-  font-size: 17px;
-}
-.recruit-choice .identity .minor {
-  font-size: 12px;
-}
 @media (max-width: 360px) {
-  .recruit-choice .identity .portrait {
-    display: none;
-  }
   .quotes li {
     gap: 7px;
   }
   .quotes .portrait {
     width: 22px;
-  }
-}
-@media (min-height: 476px) {
-  .recruit-choice {
-    position: sticky;
-    top: -10px;
-    padding-block: 4px;
-    background: var(--paper);
-    z-index: 1;
-  }
-  .named .dock:has(.recruit-choice) {
-    max-height: min(48dvh, 440px);
-    padding-top: 6px;
   }
 }
 
@@ -1013,28 +979,6 @@
 .strip .caption b,
 .partner .caption b {
   margin-top: auto;
-}
-.view-card {
-  flex: 0 0 56px;
-  background: var(--deep);
-  font: 650 12px/1.4 system-ui;
-  padding: 2px;
-  color: #fff2cc;
-  border: none;
-  border-radius: 6px;
-}
-.view-card .portrait {
-  border-radius: 4px;
-  width: 100%;
-  border: none;
-}
-.recruit-choice .view-card {
-  flex-basis: 46px;
-}
-@media (max-width: 360px) {
-  .recruit-choice .view-card {
-    padding-block: 12px;
-  }
 }
 
 /* One native button turns the example, including in the cast directory. */
@@ -1125,7 +1069,7 @@
 .flip-card[aria-pressed='true'] .to-worker {
   display: none;
 }
-.sides .sample[data-role='Worker'],
+.sides [data-role='Worker'],
 .flip-card[aria-pressed='true'] .sides {
   transform: rotateY(180deg);
 }

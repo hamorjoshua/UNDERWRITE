@@ -77,4 +77,4 @@ export function face(c: Card, expanded = false, track = true) {
     '</span>'
   )
 }
-export type Scene = { body: string; dock?: string; sheet?: { title: string; content: string } }
+export type Scene = { body: string; dock?: string; card?: string }

@@ -38,13 +38,13 @@ test('a tap highlights partners in either role and distinguishes a booking from 
   assert.deepEqual(matches(opening.view().body), [])
   const sable = opening.view('c1')
   assert.deepEqual(matches(sable.body), [0, 2, 4])
-  assert.match(sable.dock!, /Gold outlines show possible partners/)
+  assert.match(sable.card!, /Available moves/)
   const { t, s, view } = position(0, 3)
   const options = view('c1')
   assert.deepEqual(matches(options.body), [2, 3, 5])
   assert.match(options.body, /data-key="c2" class="portrait-btn match substitute"/)
-  assert.match(options.dock!, /Book Penny Drops for Lady Sable · \$4 at the landing/)
-  assert.match(options.dock!, /Book Kit Collateral for Lady Sable · \$9 at the landing/)
+  assert.match(options.card!, /Book Penny Drops for Lady Sable · \$4 at the landing/)
+  assert.match(options.card!, /Book Kit Collateral for Lady Sable · \$9 at the landing/)
   for (const [id, amount] of [
     [2, 4],
     [5, 9],
@@ -54,17 +54,17 @@ test('a tap highlights partners in either role and distinguishes a booking from 
     const booked = play(t, s, move)
     const next = scene(t, booked, legal(t, booked), 'c1')
     assert.ok(next.body.includes('Booked</span><b>$' + amount + '</b>'))
-    assert.ok(next.dock!.includes('stands in · $' + amount))
+    assert.ok(next.card!.includes('stands in · $' + amount))
     assert.doesNotMatch(next.body, /class="risk"|act trouble/)
     assert.deepEqual(matches(next.body), [])
   }
 })
 
 test('after payment the original pair returns and the next watch applies', () => {
-  const { body, dock } = position(0, 6).view('c1')
+  const { body, card } = position(0, 6).view('c1')
   assert.match(body, /watch-coat Green/)
   assert.match(body, /This landing · \$8/)
-  assert.match(dock!, /Orso covers · \$9 at the landing/)
+  assert.match(card!, /Orso covers · \$9 at the landing/)
   assert.doesNotMatch(body, /class="booking"|watch-act/)
 })
 
@@ -80,21 +80,56 @@ test('repairs highlight legal cover for the focused gap and the last bell ends a
   assert.doesNotMatch(end.body, /class="warnings"|class="risk"|>Take<|watched/)
 })
 
+test('a portrait opens the complete two-sided card, leaving only Recruit as a live move', () => {
+  const t = printed(170, 0)
+  const s = play(t, play(t, initial(t), ['buy', 6]), ['secure', 6, 0])
+  const moves = legal(t, s)
+  const { card, dock } = scene(t, s, moves, 'c4')
+  assert.ok(card)
+  assert.equal(dock, '')
+  assert.match(card, /id="modal-title">Captain Isola/)
+  assert.match(card, /Nerve <b>6/)
+  assert.match(card, /The Deal.*Officers/)
+  assert.match(card, /Hot streak.*Any stall with nerve 7/)
+  assert.match(card, /aria-pressed="false"/)
+  for (const side of ['Decoy', 'Worker'] as const) assert.ok(card.includes(image(person(t.deck[4]!), side)))
+  assert.match(card, /Possible plays · 3/)
+  assert.match(card, /Stall for Dove/)
+  assert.match(card, /Hook with Chief Vesper/)
+  assert.doesNotMatch(card, /data-piece=|view-card/)
+  const actions = [...card.matchAll(/data-action="move" data-key="(\d+)"/g)]
+  assert.deepEqual(actions.map((m) => moves[Number(m[1])]), [['buy', 4]])
+})
+
+test('switching repair tabs stays on the board and inspecting a hook keeps its repair options', () => {
+  const t = printed(3, 7)
+  const s = orders[3]!.guide.slice(0, 26).reduce((state, m) => play(t, state, m), initial(t))
+  const moves = legal(t, s)
+  const tab = scene(t, s, moves, 'g9')
+  assert.equal(tab.card, undefined)
+  assert.match(tab.dock!, /data-key="g9" class="selected"/)
+  const view = scene(t, s, moves, 'c9')
+  assert.equal(view.dock, tab.dock)
+  assert.match(view.card!, /aria-pressed="true"/)
+  for (const [i, m] of moves.entries())
+    assert.equal(view.card!.includes(`data-action="move" data-key="${i}"`), m[1] === 9)
+})
+
 test('recruit previews show both roles, bookings and exposed workers without committing or revealing the refill', () => {
   const { t, s, view } = position(0, 0)
   const before = structuredClone(s)
   const orso = view('c4')
   assert.deepEqual(matches(orso.body), [0, 1, 2])
-  assert.match(orso.dock!, /Stall for Lady Sable[\s\S]*\$4 base \+ \$5 bonus[\s\S]*\$9 at risk/)
-  assert.match(orso.dock!, /Hook with The Red Widow/)
-  assert.equal(orso.dock!.match(/data-action="move"/g)?.length, 1)
+  assert.match(orso.card!, /Stall for Lady Sable[\s\S]*\$4 base \+ \$5 bonus[\s\S]*\$9 at risk/)
+  assert.match(orso.card!, /Hook with The Red Widow/)
+  assert.equal(orso.card!.match(/data-action="move"/g)?.length, 1)
   const swapped = { ...t, deck: [...t.deck.slice(0, 8), ...t.deck.slice(8).reverse()] }
   assert.deepEqual(scene(swapped, s, legal(swapped, s), 'c4'), orso)
   assert.deepEqual(s, before)
   const next = position(0, 2).view('c5')
   assert.match(next.body, /data-key="c1" class="portrait-btn match substitute"/)
-  assert.match(next.dock!, /Ringer for Lady Sable[\s\S]*Covered \$9 \(\+\$9\)/)
-  assert.match(position(0, 20).view('c15').dock!, /exposes Old Nettles[\s\S]*Covered \$28 \(\+\$2\)/)
+  assert.match(next.card!, /Ringer for Lady Sable[\s\S]*Covered \$9 \(\+\$9\)/)
+  assert.match(position(0, 20).view('c15').card!, /exposes Old Nettles[\s\S]*Covered \$28 \(\+\$2\)/)
 })
 
 test('all top guides preview exactly the available jobs, with totals based on the actual paying decoy', () => {
@@ -124,7 +159,7 @@ test('forecast separates covered, threatened and potential crowns, including und
   const bill = forecast(t, s)
   assert.deepEqual([bill.covered, bill.risk, bill.potential], [4, 9, 13])
   assert.match(view('forecast').dock!, /\$4 base \+ \$5 bonus[\s\S]*At risk · \$9/)
-  assert.match(view('c1').dock!, /Book Penny Drops[\s\S]*Landing pays \$8 \(\+\$4\)/)
+  assert.match(view('c1').card!, /Book Penny Drops[\s\S]*Landing pays \$8 \(\+\$4\)/)
   const after = position(0, 6)
   assert.equal(forecast(t, after.s).covered, 15)
   assert.match(after.view().body, /Cairo · The take/)
@@ -143,9 +178,9 @@ test('a ribbon keeps its own mark even after a once-only action is spent', () =>
 })
 
 test('pairing labels distinguish risk, duration and loss without removing options', () => {
-  const pair = position(0, 1).view('c1').dock!
+  const pair = position(0, 1).view('c1').card!
   assert.match(pair, /class="threatened".*At risk.*Orso fits the wire/)
-  const book = position(0, 3).view('c1').dock!
+  const book = position(0, 3).view('c1').card!
   assert.match(book, /class="temporary".*One landing.*Book Penny Drops/)
   assert.match(book, /Permanent.*Lady Sable goes ashore/)
   assert.match(book, /Pinched.*Cut Lady Sable loose/)
@@ -171,10 +206,12 @@ test('a decoy taking a job flips to worker and leaves the previous worker expose
   const next = scene(t, after, legal(t, after), 'c4')
   const orso = person(t.deck[4]!)
   assert.equal(roleOf(s, 4), 'Decoy')
-  assert.ok(view('c4').dock?.includes(image(orso, 'Decoy')))
+  assert.match(view('c4').card!, /aria-pressed="false"/)
+  assert.ok(view('c4').card?.includes(image(orso, 'Decoy')))
   assert.equal(roleOf(after, 4), 'Worker')
   assert.match(next.body, /data-piece="c4" data-role="Worker"/)
-  assert.ok(next.dock?.includes(image(orso, 'Worker')))
+  assert.match(next.card!, /aria-pressed="true"/)
+  assert.ok(next.card?.includes(image(orso, 'Worker')))
   assert.equal(after.bonds[1], null)
   assert.match(next.body, /data-piece="c1" data-role="Worker"/)
   assert.match(next.body, /data-piece="c0" data-role="Decoy"/)

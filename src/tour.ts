@@ -50,8 +50,7 @@ export function createTour(app: HTMLElement, mark: string, prefs: Progress, save
   const observer = new ResizeObserver(() => place(true))
   const persist = () => save(JSON.stringify(prefs))
 
-  function remember() {
-    const step = steps[index]
+  function remember(step = steps[index]) {
     if (step && !prefs.seen.includes(step.id)) {
       prefs.seen.push(step.id)
       persist()
@@ -77,7 +76,7 @@ export function createTour(app: HTMLElement, mark: string, prefs: Progress, save
   }
 
   // Work in the frame's coordinates, including the update bar, notches and
-  // home indicator. Main and the inspection drawer scroll independently.
+  // home indicator. Main and the repair drawer scroll independently.
   function place(reveal: boolean): void {
     if (!target) return
     const frame = app.getBoundingClientRect()
@@ -181,6 +180,24 @@ export function createTour(app: HTMLElement, mark: string, prefs: Progress, save
   return {
     start,
     close,
+    // Native modal dialogs make the board's floating tips inert. Keep the
+    // same one-time lesson next to the relevant plays without covering art.
+    inline(container: HTMLElement, all: Tip[]) {
+      const modal = container.closest('dialog')!
+      const [tip] = automatic(all.filter((step) => modal.querySelector(step.target)), prefs)
+      if (!tip) return
+      const note = document.createElement('p')
+      note.className = 'card-tip'
+      note.textContent = tip.text
+      container.prepend(note)
+      const seen = new IntersectionObserver(([entry]) => {
+        if (!entry?.isIntersecting) return
+        remember(tip)
+        seen.disconnect()
+      })
+      seen.observe(note)
+      modal.addEventListener('close', () => seen.disconnect(), { once: true })
+    },
     get open() {
       return !!target
     },

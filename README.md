@@ -10,7 +10,7 @@ You owe your backer a tidy sum. Put together an outfit of grifters aboard a luxu
 
 **Read the wire.** Grifters who fit the wire can still work as hooks at the next landing. They need someone else to stall. Book a ringer to cover one landing and the original play resumes after payment. A hook can also go ashore for their nerve in dollars and leave the outfit for good. Anyone pinched earns nothing until freed.
 
-**Flip a card.** Choose **View** after tapping a portrait, then tap the large card to see the same grifter at work in another scene. You can inspect both sides without spending a move. Open **Trips → The rogues’ gallery** to see all 32 grifters grouped by racket.
+**Flip a card.** Tap a portrait to open the full card. Tap the painting to switch between Stall and Hook. Scroll down or tap the play count to see your options. Close the card or tap outside it to return without spending a move. Open **Trips → The rogues’ gallery** to see all 32 grifters grouped by racket.
 
 ## Play
 

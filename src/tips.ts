@@ -16,8 +16,9 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
   const card = (id: number) => t.deck[id]!
   const name = (id: number) => nameOf(card(id))
   const portrait = (id: number) => `.portrait-btn[data-key="c${id}"]`
-  const action = (move: Move) => `.dock [data-action="move"][data-key="${moves.indexOf(move)}"]`
-  const selected = selection.startsWith('c') ? Number(selection.slice(1)) : -1
+  const selected = /^[cg]/.test(selection) ? Number(selection.slice(1)) : -1
+  const action = (move: Move) =>
+    `${selected >= 0 ? '.print-plays' : '.dock'} [data-action="move"][data-key="${moves.indexOf(move)}"]`
   const watch = t.audits[s.auditsPaid]!
   const bill = forecast(t, s)
   if (!moves.length) {
@@ -60,12 +61,11 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
       const jobs = recruitment(t, s, offer).moves
       add(
         'preview',
-        '.recruit-choice .primary',
+        '.print-controls .primary',
         'Ready to recruit?',
-        (jobs.length
-          ? 'Gold outlines mark partners. Dashed ones mark ringers.'
-          : `${name(selected)} has no immediate play. You can still recruit them for later.`) +
-          ' Tap Recruit to take this grifter or Close to compare another.'
+        jobs.length
+          ? `Recruit ${name(selected)} to set up a play, or close the card to compare another grifter.`
+          : `${name(selected)} has no immediate play. You can still recruit them for later.`
       )
       return steps
     }
@@ -106,7 +106,7 @@ export function boardTips(t: Table, s: State, moves: Move[], selection: string) 
     if (!steps.length)
       add(
         'talent',
-        '.dock .talent',
+        '.print-face .talent',
         'Read the fine print',
         'The symbol tells you when this talent works. Only the moves you can make right now appear below.',
         false
