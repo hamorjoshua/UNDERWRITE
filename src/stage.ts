@@ -2,10 +2,10 @@ import type { Table } from './cards.ts'
 import { companies } from './companies.ts'
 import { bellChange, forecast, recruitment, talentMarks } from './forecast.ts'
 import { bears, quote, reserveQuote, type State, type Move } from './game.ts'
-import { image, face, detail, nameOf, roleLine, wording, type Role } from './faces.ts'
+import { image, face, detail, inspection, nameOf, type Role } from './faces.ts'
 import { icon, traitIcon } from './icons.ts'
 import { landings, trait, person, playStory, restriction, description } from './print.ts'
-import { choose, commit, tag, hint, row, zone, type Scene } from './pieces.ts'
+import { btn, choose, commit, tag, hint, row, zone, type Scene } from './pieces.ts'
 
 export const units = 'The nut'
 const dollars = (amount: number) => '$' + amount
@@ -18,7 +18,7 @@ export const ending = (t: Table, s: State) =>
   `The outfit took $${s.payout} of $${t.target}. ${s.defaults.length} pinched, ${s.retired.length} gone for good.`
 export function rules() {
   return [
-    'The nut is what you owe your backer. Make it by New Orleans. Each pick, recruit one grifter from the grand saloon. Tap a portrait to preview plays and read talents. Gold outlines mark partners, dashed ones mark ringers. Choose View to flip a card.',
+    'The nut is what you owe your backer. Make it by New Orleans. Each pick, recruit one grifter from the grand saloon. Tap a portrait to read the card and preview plays. Tap the large painting to flip between Stall and Hook. Gold outlines mark partners, dashed ones mark ringers.',
     'Then set up a play, book a ringer or have a hook go ashore. A stall draws attention while a hook takes the money. The stall usually needs more nerve than the hook and must share their racket or pose. Tap a free grifter or movable stall to see plays. Moving a stall exposes the old hook.',
     'Every third pick you land at the next port. Read the two wires posted on deck. Anyone who fits the current wire can still work as a hook but cannot stall there. Cover exposed hooks or let them be pinched. New plays lock during repairs. Each covered hook takes their nerve in dollars plus any bonus. The stall earns nothing. Plays stay together unless a talent says otherwise.',
     'Book a free ringer who’s clear of the wire for a threatened play. Match the hook’s racket or pose, or have at least as much nerve. All three lock until payment. The ringer stalls for one landing, then the original play resumes.',
@@ -78,7 +78,8 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
   const preview = offer && recruitment(t, s, offer)
   const marks = (id: number) => talentMarks(card(id), s, moves)
   const gaps = rows.filter((r) => r.backer === null).map((r) => r.ward)
-  const focus = gaps.includes(selected) ? selected : gaps[0]
+  const gap = selection.startsWith('g') ? Number(selection.slice(1)) : selected
+  const focus = gaps.includes(gap) ? gap : gaps[0]
   // The repair drawer keeps its worker even while another card is being inspected.
   const source = focus ?? selected
   const partners = new Set<number>()
@@ -243,8 +244,6 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
     `<div class="fairground"><section>${playbill}${offers}${receipts}${ahead}${pick}${split ? '' : free}</section><section>${split ? free : bill}${rooms}${upcoming}</section></div>`
   const bells = t.audits.length - s.auditsPaid
   const loss = (id: number) => `$${card(id).value} base × ${bells} ${bells === 1 ? 'landing' : 'landings'} at stake`
-  // Preserve the exposed worker in the fixed drawer even when the bill is off screen.
-  const close = choose('', 'Close', 'link-btn')
   function breakdown(worker: number, amount: number) {
     const base = card(worker).value
     return amount === base ? dollars(base) : dollars(base) + ' base + $' + (amount - base) + ' bonus'
@@ -335,44 +334,16 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
         return commit(moves, m, explain(t, s, m))
     }
   }
-  let dock = ''
-  const selectedCard = selected >= 0 && card(selected) ? detail(card(selected), roleOf(s, selected), true) : ''
-  function sceneText(id: number) {
-    if (!card(id)) return ''
-    const pair = rows.find(({ ward, backer, sub }) => id === ward || id === (sub ?? backer))
-    if (pair && !pair.trouble) {
-      return '<p class="story">' + playStory(card(pair.sub ?? pair.backer!), card(pair.ward)) + '</p>'
+  function inspect() {
+    const jump = (count: number, noun: string) =>
+      btn(count + ' ' + noun + (count === 1 ? '' : 's'), 'card-plays', '', 'jump')
+    const c = card(selected)
+    const role = roleOf(s, selected)
+    if (offer && preview) {
+      const recruit = commit(moves, offer, 'Recruit<span class="live"> ' + n(selected) + '</span>')
+      const plays = preview.moves.length ? jump(preview.moves.length, 'play') : ''
+      return inspection(c, marks(selected), role, previewList(), plays + recruit)
     }
-    const m = person(card(id))
-    return `<p class="story"><b>Stall</b> ${roleLine(m, 'Decoy')} <b>Hook</b> ${roleLine(m, 'Worker')}</p>`
-  }
-  const story = sceneText(selected)
-  if (focus !== undefined) {
-    const tabs =
-      gaps.length > 1
-        ? '<div class="options">' +
-          gaps.map((id) => choose('c' + id, n(id), focus === id ? 'selected' : 'soft')).join('') +
-          '</div>'
-        : ''
-    const options = moves
-      .filter((m) => m[1] === focus)
-      .map((m) => choice(m, focus))
-      .join('')
-    const inspecting =
-      selected >= 0 ? row(selectedCard, close) + wording(card(selected), marks(selected)) : ''
-    dock = `<div class="gap-title">${detail(card(focus), 'Worker')}${tag(loss(focus))}</div>${tabs}${inspecting}${matchHint}<div class="intervene">${options}</div>`
-  } else if (offer) {
-    const recruit = commit(moves, offer, 'Recruit<span class="live"> ' + n(selected) + '</span>')
-    dock =
-      '<div class="recruit-choice">' +
-      selectedCard +
-      recruit +
-      close +
-      '</div>' +
-      wording(card(selected), marks(selected)) +
-      story +
-      previewList()
-  } else if (selected >= 0 && card(selected)) {
     const actions = moves.filter((m) => m[1] === selected || m[2] === selected)
     const context =
       s.bonds[selected] !== undefined && s.bonds[selected] !== null
@@ -397,20 +368,38 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
         : s.bonds[selected] !== undefined
           ? loss(selected)
           : ''
-    dock =
-      row(selectedCard, close) +
-      wording(card(selected), marks(selected)) +
-      gain +
-      (state ? hint(state) : '') +
-      matchHint +
-      '<div class="intervene">' +
-      actions
-        .sort((a, b) => Number(b[0] === 'standby') - Number(a[0] === 'standby'))
-        .map((m) => choice(m, selected))
-        .join('') +
-      '</div>'
+    const pair = rows.find(({ ward, backer, sub }) => selected === ward || selected === (sub ?? backer))
+    const story =
+      pair && !pair.trouble
+        ? '<p class="story">' + playStory(card(pair.sub ?? pair.backer!), card(pair.ward)) + '</p>'
+        : ''
+    const buttons = actions
+      .sort((a, b) => Number(b[0] === 'standby') - Number(a[0] === 'standby'))
+      .map((m) => choice(m, selected))
+      .join('')
+    const options = buttons ? tag('Available moves') + '<div class="intervene">' + buttons + '</div>' : ''
+    const plays = gain + (state ? hint(state) : '') + options + story
+    return inspection(c, marks(selected), role, plays, actions.length ? jump(actions.length, 'move') : '')
+  }
+
+  // A repair tab only changes the focused hook. Inspecting a portrait leaves
+  // the required repair controls in place until a move actually resolves it.
+  let dock = ''
+  if (focus !== undefined) {
+    const tabs =
+      gaps.length > 1
+        ? '<div class="options">' +
+          gaps.map((id) => choose('g' + id, n(id), focus === id ? 'selected' : 'soft')).join('') +
+          '</div>'
+        : ''
+    const options = moves
+      .filter((m) => m[1] === focus)
+      .map((m) => choice(m, focus))
+      .join('')
+    dock = `<div class="gap-title">${detail(card(focus), 'Worker')}${tag(loss(focus))}</div>${tabs}${matchHint}<div class="intervene">${options}</div>`
   }
   if (totals && selection === 'forecast') {
+    const close = choose('', 'Close', 'link-btn')
     dock =
       row(tag(landings[bell - 1] + ' · projected take'), close) +
       hint(
@@ -426,9 +415,8 @@ export function scene(t: Table, s: State, moves: Move[], selection: string): Sce
         .join('') +
       '</ul>'
   }
-  if (!offer && dock) dock += story
   for (const m of moves) if (m[0] === 'next' || m[0] === 'hold') dock += commit(moves, m, explain(t, s, m))
-  return { body, dock }
+  return { body, dock, card: selected >= 0 && card(selected) ? inspect() : undefined }
 }
 
 export function history(t: Table, s: State, m: Move) {

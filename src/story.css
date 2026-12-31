@@ -180,7 +180,7 @@
 .named .intervene button {
   font-size: 14px;
 }
-.named .dock .story {
+.print-plays .story {
   color: var(--sub);
   padding: 6px 2px 1px;
   border-top: 1px solid var(--line);

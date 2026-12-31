@@ -4,12 +4,13 @@ import { inscription, powers, presets, type Power } from './cards.ts'
 import { deals } from './deals.ts'
 import { billFor, cast, landings, orders, person, playStory, printing, setID, setName, title } from './print.ts'
 import { icon } from './icons.ts'
-import { directory, image, legend, sample, type Role } from './faces.ts'
+import { directory, image, legend, type Role } from './faces.ts'
 import * as stage from './stage.ts'
 import * as archive from './view.ts'
 import './world.css'
 import './tour.css'
 import './story.css'
+import './inspection.css'
 import * as story from './story.ts'
 import { playSequence } from './sequence.ts'
 import { boardTips } from './tips.ts'
@@ -105,6 +106,7 @@ if (game.mode.kind === 'challenge' && !game.mode.set && game.moves.length === 0)
 let table = tableFor(game.mode)
 let states = replay(table, game.moves)
 let selection = ''
+let beforeCard = ''
 let rank = fresh(game.mode) ? game.mode.rank : 0
 let practice = 0
 let enabled: Power[] = []
@@ -316,8 +318,7 @@ function endPanel() {
     '</section>'
   )
 }
-// Keep the same card sizes while inspecting a card. The drawer may
-// temporarily cover some table space, but should not rearrange the hand.
+// A forecast or repair drawer should not rearrange the hand.
 function fitBoard() {
   if (!app.classList.contains('named')) return
   const wrap = main.querySelector<HTMLElement>('.wrap')!
@@ -441,7 +442,7 @@ function drawBoard(reason: 'deal' | 'new' | 'play' | 'select' | 'guide', committ
     const offers = main.querySelector('.bill-head')
     if (offers && offers.getBoundingClientRect().bottom < main.getBoundingClientRect().top) main.scrollTop = 0
   }
-  if (view.sheet && !demo) show(view.sheet.title, view.sheet.content, dialog.open)
+  if (view.card && !demo) showCard(view.card)
   if (!demo && reason === 'play') {
     live.textContent = last + ' · ' + points + ' of ' + t.target
   }
@@ -460,9 +461,58 @@ function drawBoard(reason: 'deal' | 'new' | 'play' | 'select' | 'guide', committ
   }
   if (reason !== 'select' || selection) explainBoard()
 }
+
+function showCard(content: string) {
+  dialog.className = 'card-preview'
+  dialog.innerHTML = content
+  const page = dialog.querySelector<HTMLElement>('.print-scroll')!
+  const plays = page.querySelector<HTMLElement>('.print-plays')
+  const jump = dialog.querySelector<HTMLButtonElement>('.jump')
+  if (plays && !tour.off) {
+    tour.inline(plays, boardTips(table, current(), legal(table, current()), selection))
+  }
+  dialog.showModal()
+  if (jump && plays) {
+    const label = jump.textContent
+    const sync = () => {
+      const remaining = page.scrollHeight - page.clientHeight
+      const atPlays = page.scrollTop >= Math.min(plays.offsetTop, remaining) - 1
+      if (atPlays === jump.classList.contains('up')) return
+      jump.classList.toggle('up', atPlays)
+      jump.textContent = atPlays ? 'Card' : label
+    }
+    page.onscroll = sync
+    const observer = new ResizeObserver(sync)
+    observer.observe(page)
+    observer.observe(plays)
+    dialog.addEventListener('close', () => observer.disconnect(), { once: true })
+    sync()
+  }
+}
+
+// Native Escape, Close and a tap on the dimmed table all return to the
+// same spot. Committing a move has already cleared the selection.
+dialog.addEventListener('close', () => {
+  if (dialog.open || !dialog.classList.contains('card-preview')) return
+  dialog.className = ''
+  dialog.replaceChildren()
+  if (!selection.startsWith('c')) return
+  const id = selection
+  selection = beforeCard
+  drawBoard('select')
+  main.querySelector<HTMLElement>(`.portrait-btn[data-key="${id}"]`)?.focus({ preventScroll: true })
+})
+dialog.addEventListener('click', (event) => {
+  if (event.target !== dialog || !dialog.classList.contains('card-preview')) return
+  const { left, right, top, bottom } = dialog.getBoundingClientRect()
+  if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom)
+    dialog.close()
+})
+
 function show(heading: string, body: string, preserve = false) {
   clearSequence()
   tour.close()
+  dialog.className = ''
   const top = preserve ? dialog.scrollTop : 0
   const focused = preserve ? document.activeElement?.closest('button') : null
   dialog.innerHTML =
@@ -654,15 +704,17 @@ function select(button: HTMLButtonElement) {
       break
     }
     case 'select':
+      if (table.set && id.startsWith('c')) beforeCard = selection
       selection = id
       drawBoard('select')
       break
     case 'undo':
       undo()
       break
-    case 'view-card': {
-      const c = table.deck[n]!
-      show(person(c).name, sample(c, stage.roleOf(current(), n)))
+    case 'card-plays': {
+      const page = dialog.querySelector<HTMLElement>('.print-scroll')!
+      const plays = page.querySelector<HTMLElement>('.print-plays')!
+      page.scrollTop = button.classList.contains('up') ? 0 : plays.offsetTop
       break
     }
     case 'flip':

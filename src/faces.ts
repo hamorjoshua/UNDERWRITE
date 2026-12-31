@@ -111,16 +111,12 @@ export function face(
     '</span></span>'
   )
 }
-// Inspection flips only the example in the drawer's viewer or biography.
-// The table always reflects the job assigned by the game.
-export function sample(c: Card, role: Role = 'Decoy') {
+// The flip is local to the illustration. The table keeps its assigned job.
+function flipCard(c: Card, role: Role, side: (role: Role) => string) {
   const m = person(c)
-  const sides = (['Decoy', 'Worker'] as const)
-    .map((side) => face(c, 'sample', { role: side, track: false }))
-    .join('')
   return btn(
     `<span class="live">${m.name}. Stall. ${roleLine(m, 'Decoy')} Hook. ${roleLine(m, 'Worker')}</span>` +
-      '<span class="sides" aria-hidden="true">' + sides + '</span>' +
+      '<span class="sides" aria-hidden="true">' + side('Decoy') + side('Worker') + '</span>' +
       '<span class="flip-label">Flip to <span class="to-worker">Hook</span><span class="to-decoy">Stall</span></span>',
     'flip',
     '',
@@ -130,16 +126,42 @@ export function sample(c: Card, role: Role = 'Decoy') {
   )
 }
 
-export const detail = (c: Card, role?: Role, inspect = false) =>
+export function sample(c: Card, role: Role = 'Decoy') {
+  return flipCard(c, role, (side) => face(c, 'sample', { role: side, track: false }))
+}
+
+export function inspection(c: Card, marks: TalentMark[], role: Role | undefined, plays: string, action: string) {
+  const m = person(c)
+  const art = flipCard(c, role ?? 'Decoy', (side) =>
+    `<span class="print-side" data-role="${side}">${image(m, side)}</span>`
+  )
+  return `<div class="print-title ${c.color}">
+      <h2 id="modal-title">${m.name}</h2>
+      <span class="nerve">Nerve <b>${c.value}</b></span>
+    </div>
+    <div class="print-scroll" tabindex="0">
+      <div class="print-face ${c.color}">
+        ${art}
+        <div class="marks">${traits(c)}</div>
+        <div class="print-rules">
+          ${wording(c, marks)}
+          <p class="story">
+            <span class="stall-line"><b>Stall</b> ${roleLine(m, 'Decoy')}</span>
+            <span class="hook-line"><b>Hook</b> ${roleLine(m, 'Worker')}</span>
+          </p>
+        </div>
+      </div>
+      ${plays ? '<section class="print-plays">' + plays + '</section>' : ''}
+    </div>
+    <div class="print-controls">
+      ${btn('Close', 'close', '', 'back')}
+      ${action}
+    </div>`
+}
+
+export const detail = (c: Card, role?: Role) =>
   '<div class="identity">' +
-  (inspect
-    ? btn(
-        image(person(c), role) + '<span>View<span class="live"> ' + nameOf(c) + ' card</span></span>',
-        'view-card',
-        c.id,
-        'view-card'
-      )
-    : image(person(c), role)) +
+  image(person(c), role) +
   '<div><strong>' +
   nameOf(c) +
   '</strong> · Nerve ' +
