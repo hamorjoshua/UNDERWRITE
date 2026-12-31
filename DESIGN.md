@@ -1,30 +1,36 @@
-# The Fourth Bell
+# Ahead of the Wire
 
-## The Fair of Stolen Saints
+## Aboard the steamboat
 
-### Five companies
+### Two scenes per grifter
 
-Each of the 32 thieves has a shared talent and a personal trick. Only the shared part can travel as a ribbon. Prices, coats, acts and both rules stay with the character across deals. No two thieves with the same talent and a shared coat or act are within one crown of each other.
+Each play combines the stall scene from one card with the hook scene from another. The mark sees a commotion in the first scene and the score in the second. Leave enough room to see what the grifter is doing. Keep the face, clothes and headwear consistent across the flip, and change the setting, pose and point of view. Keep the prize clear of the corner badges.
 
-| Company | What to look for |
+The largest garment shows the racket. A visor, cap, head mirror, clerical collar or tiara helps distinguish the pose at playing size. Each portrait occupies a 256-pixel square. The stall and hook sheets share the coordinates in `src/cast.json`. The card back shown in motion carries the ship’s wheel. The paddle steamer appears on the trip banner, app icons and launch screens.
+
+### Five rackets
+
+Each of the 32 grifters has a shared talent and a personal trick. Only the shared talent can travel as a gaff. Nerve, racket, pose and both rules stay with the character across trips.
+
+| Racket | What to look for |
 | --- | --- |
-| Firecrackers · Red | Three musicians lead an equal. Three workers earn a premium with a decoy one crown dearer. |
-| Tide Players · Blue | Three workers build up repeat income. Three rescuers add four when they step in at the bell. |
-| Thorn Guild · Green | Three flower sellers buy pardons. The other three workers take matching cover at any price. |
-| Sun Court · Gold | Three orators cover even their most expensive colleagues. Others can cover a rival one or two crowns cheaper. |
-| Midnight Masks · Violet | Three dancers can slip out of jail once. The others hide behind equally priced outsiders. |
+| The Lift · Red | Pickpockets can cover an equal, earn a bonus for a one-point difference or cover a slightly cheaper stranger. |
+| The Deal · Blue | Three cardsharps earn more with the same stall. Three others add $4 when they step in at a landing. |
+| The Pen · Green | Three forgers offer pardons. The others can take matching cover from a stall with less nerve. |
+| The Box · Gold | The clergy can stall for anyone in the racket. Bankers can cover any hook with 1 or 2 less nerve. |
+| The Switch · Violet | The officers can slip the cuffs once a trip. The others accept a stall of equal nerve from a rival racket. |
 
-A decoy can now add to the worker’s earnings. An understudy collects any applicable bonus in place of the original decoy. The watch still applies to the person who works the bell. The original pair returns after payment.
+The stall can add to the hook’s take. A ringer replaces the usual stall for the wire and for bonuses. The original play returns after payment.
 
-### Crews and targets
+### Outfits and targets
 
-The second print uses `bell-2` and the original uses `bell-1`. Both still use rules edition 4. Earlier saves keep their cards, targets, deals, guides, stories and ribbon choices.
+The second print uses `bell-2` and the original uses `bell-1`. Both use rules edition 4 and share the riverboat artwork. Earlier saves keep their cards, targets, moves, guides and gaffs.
 
-Every program has two leads among the eight visible thieves and at least five performers with its featured coat or act. The rest come from a seeded shuffle of the entire cast. Each program spans all 32 thieves over its 24 nights and uses every permutation of its four warnings. Every one of the 192 crews is distinct, even ignoring arrival order.
+Every route has two leads among the eight visible grifters and at least five people with its featured racket or pose. The rest come from a seeded shuffle. Each route spans all 32 grifters over its 24 trips and uses every permutation of its four wires. All 192 outfits are distinct, even ignoring arrival order.
 
-Run `node scripts/fair.ts > /tmp/fair.json` and `cmp /tmp/fair.json src/fair.json` to reproduce the bank. All 192 seeds are included. For each seed, the planner plays 18 times using the current market and the two visible warnings. The best total sets Rank 8. Rank 1 sits six crowns below the lowest total or 21 below the best, whichever gives the wider range. The intervening targets divide the difference as evenly as whole crowns allow. Adjacent ranks differ by 3–10 crowns in this bank.
+Run `node scripts/fair.ts > /tmp/fair.json` and `cmp /tmp/fair.json src/fair.json` to reproduce the bank. All 192 seeds are included. For each seed, the planner plays 18 times using the grand saloon and the two visible wires. The best total sets Rank 8. Rank 1 sits $6 below the lowest total or $21 below the best, whichever gives the wider range. The intervening targets divide the difference as evenly as whole dollars allow. Adjacent ranks differ by $3–$10 in this bank.
 
-The generator looks for a winning guide that needs at least one special move and cannot reach Rank 1 on the same line with blank cards. It skips guides containing a forced pass that a ribbon could make illegal. This selection leaves both the deal and its targets unchanged. Tests replay every rank, the top guides through the controls and all nine final ribbon combinations for a fixed pair of preceding orders per deal.
+The generator looks for a winning guide that needs at least one special move and cannot reach Rank 1 on the same line with blank cards. It skips guides containing a forced pass that a gaff could make illegal. This selection leaves both the deal and its targets unchanged. Tests replay every rank, the top guides through the controls and all nine final gaff combinations for a fixed pair of preceding orders per deal.
 
 ### Measurements
 
@@ -32,13 +38,13 @@ The generator looks for a winning guide that needs at least one special move and
 
 | Talent | First print | Second print | New opportunity |
 | --- | ---: | ---: | --- |
-| Mistaken identity | 18/288 | 133/281 | A cheap match can serve as a decoy as well as a jail substitute. |
-| Raise a scene | 21/288 | 111/280 | Add four crowns when stepping in at the bell, including as a booked understudy. |
-| Slip the lock | 36/288 | 155/308 | A worker earns two more while their coat or act is banned. The once-only escape remains. |
+| False papers | 18/288 | 133/281 | A match with less nerve can stall or take the fall. |
+| Burst in | 21/288 | 111/280 | Add $4 when stepping in at a landing, including as a booked ringer. |
+| Slip the cuffs | 36/288 | 155/308 | A hook earns $2 more while their racket or pose fits the wire. The once-only escape remains. |
 
-Use `--first` for the original print and `--whole --detail` to remove both rules on one person at a time. Removing both affected at least one third of the wins featuring each thief. A player who picked different moves might still win.
+Use `--first` for the original print and `--whole --detail` to remove both rules on one person at a time. Removing both affected at least one third of the wins featuring each grifter. A player who picked different moves might still win.
 
-`node scripts/benchmark.ts` makes 960 new attempts with the same kind of planner used for calibration. The win rates from Rank 1 to 8 were 98.9%, 96.9%, 91.7%, 78.3%, 60.1%, 39.1%, 20.1% and 7.6%. The 192 sample wins used 319 understudies, including 155 worth no more than the worker. These figures describe simulations. Difficulty for human players still needs playtesting.
+`node scripts/benchmark.ts` makes 960 new attempts with the same kind of planner used for calibration. The win rates from Rank 1 to 8 were 98.9%, 96.9%, 91.7%, 78.3%, 60.1%, 39.1%, 20.1% and 7.6%. The 192 sample wins used 319 ringers, including 155 with no more nerve than the hook. These figures describe simulations. Difficulty for human players still needs playtesting.
 
 ## Earlier rules and experiments
 
