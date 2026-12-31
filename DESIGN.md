@@ -6,7 +6,7 @@
 
 Each play combines the stall scene from one card with the hook scene from another. The mark sees a commotion in the first scene and the score in the second. Leave enough room to see what the grifter is doing. Keep the face, clothes and headwear consistent across the flip, and change the setting, pose and point of view. Keep the prize clear of the corner badges.
 
-The largest garment shows the racket. A visor, cap, head mirror, clerical collar or tiara helps distinguish the pose at playing size. Each portrait occupies a 256-pixel square. The stall and hook sheets share the coordinates in `src/cast.json`. The card back shown in motion carries the ship’s wheel. The paddle steamer appears on the trip banner, app icons and launch screens.
+The largest garment shows the racket. A visor, cap, head mirror, clerical collar or tiara helps distinguish the pose at playing size. Each portrait occupies a 608-pixel square. Check the silhouette at board size and the hands, expression and prize in the enlarged card. The stall and hook sheets share the coordinates in `src/cast.json`. The card back shown in motion carries the ship’s wheel. The paddle steamer appears on the trip banner, app icons and launch screens.
 
 ### Five rackets
 
